@@ -1,0 +1,450 @@
+/* shelf.css — halaman Shelf (halaman 6): simpan foto, file, dan teks
+   Dimuat setelah styles.css. Class pemicu diatur main.js / shelf.js:
+   .shelf-view (island melebar), .shelf-dragging (ada file / teks diseret di atas island). */
+
+/* ---------- island melebar saat halaman Shelf terbuka (sama seperti Pomodoro) ---------- */
+.island.expanded.shelf-view {
+  width: 460px; /* jendela Tauri 470px; sisakan sedikit supaya bayangan tidak terpotong */
+  box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.45);
+}
+
+.island.expanded.shelf-view .expanded-view { width: 460px; }
+
+/* ---------- halaman ---------- */
+#page-shelf {
+  --sf-accent: #5e5ce6;
+  --sf-card: #1c1c1e;
+  position: relative;
+  margin: 22px 24px 0;
+}
+
+/* ---------- header: judul + jumlah | status | tab File / Teks ---------- */
+.sf-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 18px;
+  margin-top: -5px;
+}
+
+.sf-ttl {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.sf-ttl b { font-size: 13.5px; font-weight: 700; }
+
+.sf-ttl span {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-head .status-row {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.sf-head .js-date { color: rgba(255, 255, 255, 0.82); }
+.sf-head .status-row .wave { display: none; }
+
+.sf-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.sf-tab {
+  width: 28px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: rgba(255, 255, 255, 0.55);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sf-tab:hover { color: #fff; }
+.sf-tab.active { color: #fff; background: var(--sf-accent); }
+
+.sf-tab svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- badan: deretan item yang bisa digeser ---------- */
+.sf-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-top: 7px;
+}
+
+.sf-strip {
+  --fl: 0px;
+  --fr: 0px;
+  display: flex;
+  gap: 10px;
+  height: 100%;
+  padding: 2px 2px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent 100%);
+}
+
+.sf-strip::-webkit-scrollbar { display: none; }
+.sf-strip.can-left { --fl: 24px; }
+.sf-strip.can-right { --fr: 24px; }
+
+/* ---------- item ---------- */
+.sf-tile {
+  position: relative;
+  flex: 0 0 64px;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  outline: none;
+}
+
+.sf-tile.text { flex-basis: 118px; width: 118px; }
+
+.sf-thumb {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 13px;
+  background: var(--sf-card);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.sf-tile.text .sf-thumb { width: 100%; place-items: stretch; }
+
+.sf-tile:hover .sf-thumb { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.28); }
+.sf-tile:active .sf-thumb { transform: scale(0.96); }
+.sf-tile:focus-visible .sf-thumb { box-shadow: 0 0 0 2px var(--sf-accent); }
+
+.sf-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.sf-name,
+.sf-sub {
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sf-name { margin-top: 4px; font-size: 10.5px; line-height: 13px; font-weight: 600; }
+
+.sf-sub {
+  font-size: 9px;
+  line-height: 11px;
+  color: rgba(255, 255, 255, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
+/* file non-gambar: warna menurut jenis + ikon + ekstensi */
+.sf-file {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: var(--c, #6f6f7b);
+  color: #fff;
+}
+
+.sf-file svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sf-file span { font-size: 9.5px; line-height: 11px; font-weight: 800; letter-spacing: 0.2px; }
+
+/* kartu teks */
+.sf-note {
+  padding: 7px 8px;
+  font-size: 9.5px;
+  line-height: 12px;
+  color: rgba(255, 255, 255, 0.86);
+  text-align: left;
+  white-space: pre-line;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.sf-note.link { color: #4da3ff; word-break: break-all; }
+
+/* tombol di pojok item (muncul saat kursor di atasnya) */
+.sf-x,
+.sf-dl {
+  position: absolute;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.62);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.sf-x { right: 4px; }
+.sf-dl { left: 4px; }
+.sf-x:hover { background: #ff453a; }
+.sf-dl:hover { background: var(--sf-accent); }
+
+.sf-tile:hover .sf-x,
+.sf-tile:hover .sf-dl,
+.sf-tile:focus-within .sf-x,
+.sf-tile:focus-within .sf-dl { opacity: 1; transform: none; }
+
+.sf-x svg,
+.sf-dl svg {
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* tile "Add" */
+.sf-add .sf-thumb {
+  background: none;
+  border: 1.5px dashed rgba(255, 255, 255, 0.28);
+  color: rgba(255, 255, 255, 0.6);
+  transition: color 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+}
+
+.sf-add:hover .sf-thumb { color: #fff; border-color: rgba(255, 255, 255, 0.55); box-shadow: none; }
+.sf-add .sf-name { color: rgba(255, 255, 255, 0.6); font-weight: 500; }
+
+.sf-add svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* item yang baru masuk */
+.sf-tile.new { animation: sfPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes sfPop {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- kosong ---------- */
+.sf-empty {
+  flex: 1;
+  height: calc(100% - 2px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+  color: rgba(255, 255, 255, 0.6);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.sf-empty:hover { color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+
+.sf-empty svg {
+  width: 20px;
+  height: 20px;
+  margin-bottom: 3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sf-empty b { font-size: 11.5px; line-height: 14px; font-weight: 600; color: #fff; }
+.sf-empty span { font-size: 9.5px; line-height: 12px; color: rgba(255, 255, 255, 0.5); }
+
+/* ---------- panah geser (di dalam konten, jauh dari panah pindah halaman) ---------- */
+.sf-arrow {
+  position: absolute;
+  top: 20px;
+  z-index: 3;
+  width: 20px;
+  height: 20px;
+  display: none;
+  place-items: center;
+  border-radius: 99px;
+  color: #fff;
+  background: rgba(58, 58, 62, 0.96);
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.sf-arrow.show { display: grid; }
+.sf-arrow.prev { left: -2px; }
+.sf-arrow.next { right: -2px; }
+.sf-arrow:hover { background: rgba(84, 84, 90, 0.98); }
+.sf-arrow:active { transform: scale(0.92); }
+
+.sf-arrow svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- editor teks ---------- */
+.sf-editor { display: none; position: absolute; inset: 0; }
+#page-shelf.composing .sf-editor { display: block; }
+#page-shelf.composing .sf-strip,
+#page-shelf.composing .sf-arrow { display: none; }
+
+.sf-editor textarea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: none;
+  outline: none;
+  border-radius: 14px;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 15px;
+  color: #fff;
+  background: var(--sf-card);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.12);
+  user-select: text;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  transition: box-shadow 0.2s ease;
+}
+
+.sf-editor textarea:focus { box-shadow: inset 0 0 0 1.5px var(--sf-accent); }
+.sf-editor textarea::placeholder { color: rgba(255, 255, 255, 0.35); }
+
+/* ---------- footer: petunjuk | tombol ---------- */
+.sf-foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+  margin-top: 4px;
+}
+
+.sf-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 9px;
+  line-height: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.2s ease;
+}
+
+.sf-hint.flash { color: #fff; }
+.sf-hint.warn { color: #ff9f0a; }
+
+.sf-chip {
+  height: 18px;
+  padding: 0 11px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.1);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.sf-chip[hidden] { display: none; }
+.sf-chip:hover { color: #fff; }
+.sf-chip.danger { color: #ff6b61; background: rgba(255, 69, 58, 0.2); }
+.sf-chip.light { color: #000; background: #f2f2f7; }
+
+/* ---------- lapisan "lepas di sini" saat ada yang diseret ke island ---------- */
+.sf-drop {
+  display: none;
+  position: absolute;
+  inset: -3px -8px -2px;
+  z-index: 6;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px dashed var(--sf-accent);
+  border-radius: 18px;
+  background: rgba(21, 21, 44, 0.94);
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.sf-drop svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.island.shelf-dragging .sf-drop { display: flex; animation: sfFade 0.15s ease both; }
+
+@keyframes sfFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-tile.new,
+  .island.shelf-dragging .sf-drop { animation: none; }
+}

@@ -1,0 +1,282 @@
+/* prayer.css — halaman Prayer (halaman 5): cocok dengan markup #page-prayer di index.html dan prayer.js
+   Dimuat setelah styles.css. Aturan .sh-* lama di styles.css (yang tidak lagi cocok dengan markup)
+   ditimpa lewat prefiks #page-prayer, jadi bagian "SHOLAT" di styles.css aman dihapus. */
+
+#page-prayer {
+  --pr-blue: #1f78e4;
+  --pr-sky: #4da3ff;
+  --pr-card: #1c1c1e;
+}
+
+/* ---------- judul + tombol atur ---------- */
+#page-prayer .sh-title {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 16px;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#page-prayer .sh-tune {
+  width: 20px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  color: rgba(255, 255, 255, 0.4);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+#page-prayer .sh-tune:hover { color: #fff; }
+#page-prayer .sh-tune[aria-pressed="true"] { color: #fff; background: rgba(255, 255, 255, 0.14); }
+
+#page-prayer .sh-tune svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- badan: kiri = sholat berikutnya | kanan = busur matahari ---------- */
+#page-prayer .sh-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+/* kiri */
+#page-prayer .sh-left {
+  width: 124px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#page-prayer .sh-next-label {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 9px; /* cukup untuk "Next, tomorrow  Bondowoso" tanpa terpotong */
+  line-height: 13px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+}
+
+#page-prayer .sh-next-label b {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--pr-sky);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#page-prayer .sh-next-name {
+  margin-top: 1px;
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+}
+
+#page-prayer .sh-next-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+#page-prayer .sh-next-row b {
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#page-prayer .sh-next-row span {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--pr-sky);
+  font-variant-numeric: tabular-nums;
+}
+
+#page-prayer .sh-bar {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+#page-prayer .sh-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 99px;
+  background: #1e90ff;
+  transition: width 0.4s linear;
+}
+
+#page-prayer .sh-divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 6px 0 4px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* kanan: busur + lima label waktu */
+#page-prayer .sh-right {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#page-prayer .sh-arc {
+  display: block;
+  width: 100%;
+  aspect-ratio: 175 / 50;
+  overflow: visible; /* halo matahari boleh melewati tepi */
+  pointer-events: none;
+}
+
+#page-prayer .sh-labels {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin-top: 4px;
+}
+
+#page-prayer .sh-lab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 8px;
+  line-height: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+#page-prayer .sh-lab-t {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.82);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s ease;
+}
+
+#page-prayer .sh-lab.next .sh-lab-n,
+#page-prayer .sh-lab.next .sh-lab-t { color: var(--pr-sky); }
+
+/* ---------- mode atur (± menit) ---------- */
+#page-prayer .sh-edit {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 3px;
+}
+
+#page-prayer.editing .sh-edit { display: flex; }
+#page-prayer.editing .sh-body { display: none; }
+
+#page-prayer .sh-cols {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+#page-prayer .sh-col {
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--pr-card);
+}
+
+#page-prayer .sh-n {
+  font-size: 8.5px;
+  line-height: 10px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+#page-prayer .sh-t {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#page-prayer .sh-a {
+  height: 9px;
+  font-size: 8px;
+  line-height: 9px;
+  font-weight: 700;
+  color: #ff9f0a;
+}
+
+#page-prayer .sh-step {
+  display: grid;
+  width: 100%;
+  height: 13px;
+  place-items: center;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+#page-prayer .sh-step:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+#page-prayer .sh-step:active { background: rgba(255, 255, 255, 0.2); }
+
+#page-prayer .sh-edit-foot {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+}
+
+#page-prayer .sh-hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 8.5px;
+  line-height: 12px;
+  text-align: left;
+  color: rgba(255, 255, 255, 0.4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#page-prayer .sh-chip {
+  height: 18px;
+  padding: 0 11px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.1);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+#page-prayer .sh-chip:hover { color: #fff; }
+#page-prayer .sh-chip.danger { color: #ff6b61; background: rgba(255, 69, 58, 0.2); }
+#page-prayer .sh-chip.light { color: #000; background: #f2f2f7; }

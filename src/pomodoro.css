@@ -1,0 +1,311 @@
+/* pomodoro.css — halaman Pomodoro (halaman 2)
+   Dimuat setelah styles.css. Kelas lama .pomo-* di styles.css sudah tidak dipakai (aman dihapus). */
+
+/* ---------- island melebar saat halaman Pomodoro terbuka (class diatur main.js) ---------- */
+.island.expanded.pomo-view {
+  width: 460px; /* jendela Tauri 470px; sisakan sedikit supaya bayangan tidak terpotong */
+  box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.45);
+}
+
+.island.expanded.pomo-view .expanded-view { width: 460px; }
+
+/* ---------- halaman ---------- */
+#page-pomo {
+  --po-accent: #ee5a2c; /* warna tombol play + penanda sesi */
+  margin: 22px 24px 0;
+}
+
+#page-pomo.po-mode-short { --po-accent: var(--pomo-break); }
+#page-pomo.po-mode-long { --po-accent: var(--pomo-long); }
+
+/* ---------- header: judul | status | baterai | bel ---------- */
+.po-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 18px;
+  margin-top: -5px;
+}
+
+.po-title {
+  margin-right: 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.po-head .status-row {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+  font-size: 12px;
+}
+
+.po-head .js-date { color: rgba(255, 255, 255, 0.82); }
+.po-head .status-row .wave span { background: #30d158; }
+
+.po-bat {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--bat-color);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.po-bolt { display: none; width: 9px; height: 9px; fill: currentColor; }
+.island.charging .po-bolt { display: block; }
+
+.po-icon {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.35);
+  transition: color 0.2s ease;
+}
+
+.po-icon:hover { color: #fff; }
+.po-icon.on { color: var(--po-accent); }
+
+.po-icon svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.po-icon.on svg { fill: currentColor; }
+
+/* ---------- baris utama: mode | timer | kontrol ---------- */
+.po-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  padding: 6px 0 0 20px;
+}
+
+/* kiri: Focus / Short / Long */
+.po-modes { display: flex; flex-direction: column; gap: 3px; }
+
+.po-mode {
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.45);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.po-mode:hover { color: rgba(255, 255, 255, 0.8); }
+.po-mode.active { color: #fff; background: rgba(255, 255, 255, 0.12); }
+
+/* tengah: timer besar + indikator 4 sesi fokus */
+.po-center { display: flex; flex-direction: column; align-items: center; }
+
+.po-time {
+  font-size: 38px;
+  line-height: 42px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.po-steps {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+  margin-top: 2px;
+}
+
+.po-step {
+  height: 12px;
+  padding: 0 3px;
+  display: grid;
+  place-items: center;
+}
+
+.po-step i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+  transition: width 0.25s ease, background 0.25s ease, opacity 0.25s ease;
+}
+
+.po-step:hover i { background: rgba(255, 255, 255, 0.45); }
+.po-step.done i { background: var(--po-accent); opacity: 0.5; }
+.po-step.cur i { width: 16px; background: var(--po-accent); opacity: 1; }
+
+/* kanan: play (bulat besar), ulang, lewati */
+.po-ctrl { display: flex; align-items: center; gap: 10px; }
+
+.po-play {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--po-accent);
+  transition: transform 0.1s ease, filter 0.15s ease, background 0.25s ease;
+}
+
+.po-play:hover { filter: brightness(1.08); }
+.po-play:active { transform: scale(0.93); }
+
+.po-play svg { width: 17px; height: 17px; fill: currentColor; }
+.po-play .ic-play { stroke: currentColor; margin-left: 2px; } /* segitiga digeser sedikit supaya tampak di tengah */
+.po-play .ic-pause { display: none; }
+.po-play.running .ic-play { display: none; }
+.po-play.running .ic-pause { display: block; }
+
+.po-round {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.08);
+  transition: color 0.2s ease, background 0.2s ease, transform 0.1s ease;
+}
+
+.po-round:hover { color: #fff; background: rgba(255, 255, 255, 0.14); }
+.po-round:active { transform: scale(0.92); }
+
+.po-round svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.po-next {
+  width: 20px;
+  height: 30px;
+  margin-left: -2px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.55);
+  transition: color 0.2s ease, transform 0.1s ease;
+}
+
+.po-next:hover { color: #fff; }
+.po-next:active { transform: scale(0.9); }
+/* ikon lewati = segitiga + garis (⏭), sengaja beda dari panah › navigasi halaman di tepi island */
+.po-next svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- pengingat saat blok berganti (istirahat / fokus lagi) ---------- */
+.po-alert {
+  --al: var(--pomo-focus);
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  align-items: center;
+  gap: 14px;
+  padding: 0 28px;
+  background: #000;
+  cursor: default;
+}
+
+.po-alert.kind-short { --al: var(--pomo-break); }
+.po-alert.kind-long { --al: var(--pomo-long); }
+
+.island.po-alerting .po-alert {
+  display: flex;
+  animation: poAlertIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.po-alert-ic {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--al);
+}
+
+.po-alert-ic::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--al);
+  opacity: 0;
+  animation: poAlertPulse 1.2s ease-out infinite;
+}
+
+.po-alert-ic svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.po-alert-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.po-alert-title { font-size: 16px; line-height: 20px; font-weight: 800; white-space: nowrap; }
+
+.po-alert-sub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.po-alert-ok {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 16px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #000;
+  background: #f2f2f7;
+  transition: transform 0.1s ease;
+}
+
+.po-alert-ok:active { transform: scale(0.94); }
+
+@keyframes poAlertIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes poAlertPulse {
+  0% { opacity: 0.7; transform: scale(0.9); }
+  100% { opacity: 0; transform: scale(1.35); }
+}

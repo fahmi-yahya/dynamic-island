@@ -1,0 +1,242 @@
+/* hud.css — pengingat baterai lemah, HUD volume / kecerahan, bar geser di halaman musik
+   Dimuat setelah styles.css. Class pemicu diatur main.js / hud.js:
+   .hud-mode (island jadi bar kecil), .lb-alerting (baterai lemah), .vol-open (bar geser musik). */
+
+/* ---------- HUD: island jadi bar kecil ---------- */
+#island.expanded.hud-mode {
+  width: 236px;
+  height: 44px;
+  border-radius: 0 0 22px 22px;
+}
+
+#island.hud-mode .expanded-view { display: none; }
+
+.hud {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+}
+
+#island.hud-mode .hud {
+  display: flex;
+  animation: hudIn 0.25s ease both;
+}
+
+.hud-ic,
+.vl-ic,
+.vl-mode,
+.lb-ic svg {
+  color: #fff;
+}
+
+.hud-ic { flex-shrink: 0; width: 18px; height: 18px; display: grid; place-items: center; }
+
+.hud-ic svg,
+.vl-ic svg,
+.vl-mode svg,
+.vl-x svg,
+.lb-ic svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.hud-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 99px;
+  background: #fff;
+  transition: width 0.12s ease;
+}
+
+.hud.kind-brightness .hud-bar i { background: #ffd60a; }
+.hud.kind-brightness .hud-ic { color: #ffd60a; }
+
+.hud-val {
+  min-width: 26px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes hudIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- bar geser di halaman musik (menutupi baris tombol) ---------- */
+.vol-row {
+  display: none;
+  position: absolute;
+  top: 118px;
+  left: 24px;
+  right: 24px;
+  height: 30px;
+  z-index: 6;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 10px;
+  border-radius: 15px;
+  background: rgba(34, 34, 38, 0.97);
+}
+
+/* saudara #page-music (ditaruh tepat setelahnya): hanya tampil saat halaman musik aktif */
+.island.vol-open #page-music.active + .vol-row { display: flex; animation: hudIn 0.18s ease both; }
+
+.vl-ic,
+.vl-mode,
+.vl-x {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  opacity: 0.9;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.vl-ic:hover,
+.vl-mode:hover,
+.vl-x:hover { opacity: 1; }
+.vl-ic:active,
+.vl-mode:active,
+.vl-x:active { transform: scale(0.9); }
+
+.vl-ic svg { width: 17px; height: 17px; }
+.vl-mode,
+.vl-x { color: rgba(255, 255, 255, 0.6); }
+.vl-mode svg,
+.vl-x svg { width: 14px; height: 14px; }
+
+.vl-track {
+  position: relative;
+  flex: 1;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.vl-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.vl-track i {
+  position: relative;
+  display: block;
+  width: 0;
+  height: 5px;
+  border-radius: 99px;
+  background: #fff;
+  transition: width 0.08s linear;
+}
+
+.vol-row[data-kind="brightness"] .vl-track i { background: #ffd60a; }
+.vol-row[data-kind="brightness"] .vl-ic { color: #ffd60a; }
+
+.vl-val {
+  min-width: 24px;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- pengingat baterai lemah ---------- */
+.lb-alert {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  align-items: center;
+  gap: 14px;
+  padding: 0 28px;
+  background: #000;
+  cursor: default;
+}
+
+.island.lb-alerting .lb-alert {
+  display: flex;
+  animation: lbIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.lb-ic {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  padding: 11px;
+  border-radius: 50%;
+  background: #ff453a;
+}
+
+.lb-ic::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid #ff453a;
+  opacity: 0;
+  animation: lbPulse 1.2s ease-out infinite;
+}
+
+.lb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lb-title { font-size: 16px; line-height: 20px; font-weight: 800; white-space: nowrap; }
+
+.lb-sub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb-ok {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 16px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #000;
+  background: #f2f2f7;
+  transition: transform 0.1s ease;
+}
+
+.lb-ok:active { transform: scale(0.94); }
+
+@keyframes lbIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes lbPulse {
+  0% { opacity: 0.7; transform: scale(0.9); }
+  100% { opacity: 0; transform: scale(1.35); }
+}

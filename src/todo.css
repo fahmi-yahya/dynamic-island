@@ -1,0 +1,237 @@
+/* todo.css — halaman To-do (halaman 7)
+   Dimuat setelah styles.css. Class pemicu diatur main.js: .todo-view (island melebar). */
+
+.island.expanded.todo-view {
+  width: 460px; /* jendela Tauri 470px; sisakan sedikit supaya bayangan tidak terpotong */
+  box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.45);
+}
+
+.island.expanded.todo-view .expanded-view { width: 460px; }
+
+#page-todo {
+  --td-accent: #ff9f0a;
+  --td-card: #1c1c1e;
+  position: relative;
+  margin: 22px 24px 0;
+}
+
+/* ---------- header: judul + jumlah | status | hapus selesai ---------- */
+.td-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 18px;
+  margin-top: -5px;
+}
+
+.td-ttl {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.td-ttl b { font-size: 13.5px; font-weight: 700; }
+
+.td-ttl span {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+.td-head .status-row {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.td-head .js-date { color: rgba(255, 255, 255, 0.82); }
+.td-head .status-row .wave { display: none; }
+
+.td-chip {
+  height: 18px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #ff6b61;
+  background: rgba(255, 69, 58, 0.2);
+  white-space: nowrap;
+}
+
+.td-chip[hidden] { display: none; }
+
+/* ---------- kolom tambah ---------- */
+.td-form {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-top: 7px;
+}
+
+.td-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: none;
+  outline: none;
+  border-radius: 99px;
+  font: inherit;
+  font-size: 12px;
+  color: #fff;
+  background: var(--td-card);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.1);
+  user-select: text;
+  transition: box-shadow 0.2s ease;
+}
+
+.td-input:focus { box-shadow: inset 0 0 0 1.5px var(--td-accent); }
+.td-input::placeholder { color: rgba(255, 255, 255, 0.35); }
+
+.td-add {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #000;
+  background: var(--td-accent);
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.td-add:hover { filter: brightness(1.1); }
+.td-add:active { transform: scale(0.92); }
+
+.td-add svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+/* ---------- daftar ---------- */
+.td-list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 6px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.td-list::-webkit-scrollbar { display: none; }
+
+.td-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 24px;
+  padding: 0 2px;
+  border-radius: 8px;
+}
+
+.td-item:hover { background: rgba(255, 255, 255, 0.06); }
+.td-item.new { animation: tdIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes tdIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: none; }
+}
+
+.td-check {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: transparent;
+  box-shadow: inset 0 0 0 1.6px rgba(255, 255, 255, 0.4);
+  transition: background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, transform 0.1s ease;
+}
+
+.td-check:hover { box-shadow: inset 0 0 0 1.6px var(--td-accent); }
+.td-check:active { transform: scale(0.9); }
+
+.td-check svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.td-item.done .td-check {
+  color: #000;
+  background: var(--td-accent);
+  box-shadow: none;
+}
+
+.td-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.2s ease;
+}
+
+.td-item.done .td-text {
+  color: rgba(255, 255, 255, 0.4);
+  text-decoration: line-through;
+}
+
+.td-x {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.5);
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.td-item:hover .td-x,
+.td-x:focus-visible { opacity: 1; }
+.td-x:hover { color: #fff; background: #ff453a; }
+
+.td-x svg {
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.td-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.td-empty b { font-size: 11.5px; font-weight: 600; color: #fff; }
+.td-empty span { font-size: 9.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .td-item.new { animation: none; }
+}

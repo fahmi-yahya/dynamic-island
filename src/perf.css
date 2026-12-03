@@ -1,0 +1,23 @@
+/* perf.css — penghematan render. Dimuat paling akhir (setelah styles.css). */
+
+/* Gelombang musik: dulu menganimasikan `height` (layout + paint ulang tiap frame selama musik jalan).
+   Sekarang `transform: scaleY` + `opacity`, diproses di GPU tanpa layout ulang. Tampilannya sama:
+   tinggi 4px ↔ 13px (13 × 0.31 ≈ 4). Tinggi kontainer .wave tetap, jadi tata letak tidak bergeser. */
+@keyframes wavePulseT {
+  0%, 100% { transform: scaleY(0.31); opacity: 0.7; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+.island.playing .wave span {
+  height: 13px;
+  animation-name: wavePulseT;
+}
+
+/* Bar progres lagu: dulu `width` + transition (layout ulang ~60×/detik selama island terbuka).
+   Sekarang diisi lewat transform: scaleX() dari main.js (renderProgress), diproses GPU. */
+.progress-fill {
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.4s linear;
+}

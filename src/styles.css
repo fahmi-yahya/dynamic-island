@@ -1,0 +1,1500 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+svg { display: block; }
+
+/* Warna gradasi mode lirik; diisi main.js dari warna dominan cover lagu.
+   Didaftarkan sebagai <color> supaya perpindahan antar lagu bisa dianimasikan. */
+@property --lyric-glow {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #1650b8;
+}
+@property --lyric-mid {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #071a4d;
+}
+
+/* ---------- ISLAND SHELL ---------- */
+.island {
+  --bat-color: #30d158;
+  --bat-track: rgba(48, 209, 88, 0.25);
+  --pomo-focus: #ef6c5e;
+  --pomo-break: #76b82a;
+  --pomo-long: #65a824;
+  --dock-accent: #ff2d55;
+
+  pointer-events: auto;
+  position: relative;
+  width: 148px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 0 0 15px 15px;
+  background: #000;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+  transition:
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.3s ease,
+    padding 0.3s ease,
+    box-shadow 0.38s ease,
+    --lyric-glow 0.7s ease,
+    --lyric-mid 0.7s ease;
+}
+
+.island.low {
+  --bat-color: #ff453a;
+  --bat-track: rgba(255, 69, 58, 0.25);
+}
+
+.island.expanded {
+  width: 396px;
+  height: 172px;
+  padding: 0;
+  border-radius: 0 0 28px 28px;
+}
+
+.island.expanded.dock-open { height: 200px; }
+
+/* ---------- SHARED: RING + WAVE ---------- */
+.ring {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ring .bat-ring-svg {
+  width: 18px;
+  height: 18px;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.bat-ring-track,
+.bat-ring-fill {
+  fill: none;
+  stroke-width: 2.6;
+}
+
+.bat-ring-track { stroke: var(--bat-track); }
+
+.bat-ring-fill {
+  stroke: var(--bat-color);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s ease, stroke 0.25s ease;
+}
+
+.bolt {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  fill: #fff;
+}
+
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.wave span {
+  width: 2px;
+  height: 5px;
+  border-radius: 99px;
+  background: #fff;
+}
+
+.wave span:nth-child(2),
+.wave span:nth-child(4) { height: 8px; }
+.wave span:nth-child(3) { height: 12px; }
+
+.island.playing .wave span { animation: wavePulse 0.85s infinite ease-in-out; }
+.island.playing .wave span:nth-child(2) { animation-delay: 0.12s; }
+.island.playing .wave span:nth-child(3) { animation-delay: 0.24s; }
+.island.playing .wave span:nth-child(4) { animation-delay: 0.36s; }
+.island.playing .wave span:nth-child(5) { animation-delay: 0.48s; }
+
+@keyframes wavePulse {
+  0%, 100% { height: 4px; opacity: 0.7; }
+  50% { height: 13px; opacity: 1; }
+}
+
+/* ---------- COMPACT ---------- */
+.compact-view {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.compact-clock {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.island.expanded .compact-view { display: none; }
+
+/* ---------- EXPANDED ---------- */
+.expanded-view {
+  display: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 396px;
+  transform: translateX(-50%);
+  z-index: 1; /* di atas lapisan gradasi lirik (.island::before) */
+  transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.island.expanded .expanded-view {
+  display: block;
+  animation: viewIn 0.3s 0.08s ease both;
+}
+
+@keyframes viewIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.island-page {
+  display: none;
+  flex-direction: column;
+  height: 126px;
+  margin: 22px 32px 0;
+}
+
+.island-page.active { display: flex; }
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 18px;
+  margin-top: -5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.status-row .wave { margin-left: auto; height: 12px; }
+.js-clock { font-weight: 700; }
+
+/* ---------- MUSIC ---------- */
+.player-top {
+  display: flex;
+  gap: 16px;
+  height: 62px;
+}
+
+.cover-box {
+  width: 62px;
+  height: 62px;
+  border-radius: 13px;
+  background: #1c1c1e;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  font-size: 26px;
+  color: #8e8e93;
+}
+
+.cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+
+.cover-box.has-cover .cover-img { display: block; }
+.cover-box.has-cover .cover-fallback { display: none; }
+
+.player-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.track-title {
+  margin-top: 9px;
+  font-size: 15px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track-artist {
+  font-size: 11px;
+  line-height: 14px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 22px;
+  margin-top: 10px;
+}
+
+.time-label {
+  min-width: 42px;
+  font-size: 17px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.time-label:last-child { text-align: right; }
+
+.progress-track {
+  flex: 1;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 0;
+  height: 100%;
+  border-radius: 99px;
+  background: #fff;
+  transition: width 0.4s linear;
+}
+
+.transport-row {
+  position: relative;
+  height: 26px;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.transport-main {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.t-btn {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  opacity: 0.92;
+  transition: opacity 0.15s ease, transform 0.1s ease, color 0.25s ease;
+}
+
+.t-btn:hover { opacity: 1; }
+.t-btn:active { transform: scale(0.9); }
+.t-btn.dim { color: rgba(255, 255, 255, 0.7); }
+.t-btn.side:first-child { margin-left: 21px; }
+
+.play-main .ic-play { display: none; }
+.play-main.is-paused .ic-play { display: block; }
+.play-main.is-paused .ic-pause { display: none; }
+
+/* ---------- POMODORO ---------- */
+.pomo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.pomo-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.pomo-badge { font-size: 12px; font-weight: 700; color: var(--pomo-focus); }
+.pomo-badge.is-break { color: var(--pomo-break); }
+
+.pomo-btns { display: flex; gap: 4px; }
+
+.pomo-chip {
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pomo-chip.main { background: rgba(239, 108, 94, 0.22); color: #ff8a7a; }
+.pomo-chip.danger { background: rgba(255, 69, 58, 0.2); color: #ff6b61; }
+
+.pomo-clock {
+  margin-top: 2px;
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pomo-timeline {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+  margin-top: 6px;
+}
+
+.pomo-seg {
+  position: relative;
+  border-radius: 5px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  opacity: 0.7;
+}
+
+.pomo-seg.focus { background: rgba(239, 108, 94, 0.3); }
+.pomo-seg.break { background: rgba(118, 184, 42, 0.3); }
+.pomo-seg.long-break { background: rgba(101, 168, 36, 0.36); }
+
+.pomo-seg-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  transition: width 0.3s linear;
+}
+
+.pomo-seg.focus .pomo-seg-fill { background: var(--pomo-focus); }
+.pomo-seg.break .pomo-seg-fill { background: var(--pomo-break); }
+.pomo-seg.long-break .pomo-seg-fill { background: var(--pomo-long); }
+
+.pomo-seg.active { opacity: 1; outline: 1.5px solid #fff; z-index: 1; }
+
+.pomo-seg-label {
+  position: relative;
+  font-size: 9px;
+  font-weight: 800;
+  color: #fff;
+}
+
+/* ---------- CALENDAR ---------- */
+#page-calendar { flex-direction: row; gap: 20px; }
+
+.cal-side {
+  width: 96px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.cal-side-dow { font-size: 12px; font-weight: 600; color: var(--dock-accent); }
+
+.cal-side-day {
+  font-size: 46px;
+  line-height: 50px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-bat-text {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--bat-color);
+  white-space: nowrap;
+}
+
+.cal-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.cal-head {
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cal-month { font-size: 12.5px; font-weight: 700; }
+
+.cal-nav {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.4);
+  transition: color 0.2s ease;
+}
+
+.cal-nav:hover { color: #fff; }
+
+.cal-nav svg {
+  width: 6px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cal-week,
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+}
+
+.cal-week {
+  height: 12px;
+  margin-top: 4px;
+  font-size: 9px;
+  line-height: 12px;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.cal-grid {
+  grid-template-rows: repeat(6, 15px);
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-cell { display: grid; place-items: center; }
+
+.cal-cell.today {
+  margin: 0 5px;
+  border-radius: 5px;
+  background: #f2f2f7;
+  color: #000;
+  font-weight: 700;
+}
+
+/* ---------- NAV: ARROWS, DOTS, DOCK ---------- */
+.nav-arrow {
+  position: absolute;
+  top: 82px;
+  width: 14px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.35);
+  transition: color 0.2s ease, top 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-arrow:hover { color: #fff; }
+.nav-arrow.prev { left: 3px; }
+.nav-arrow.next { right: 3px; }
+
+.nav-arrow svg {
+  width: 8px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.page-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: opacity 0.2s ease;
+}
+
+.page-dots span {
+  width: 3px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.page-dots span.active { width: 13px; background: #fff; }
+.island.dock-open .page-dots { opacity: 0; }
+
+.dock {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  height: 24px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.25s ease, transform 0.3s ease;
+}
+
+.island.dock-open .dock {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.dock-btn {
+  width: 28px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  color: rgba(255, 255, 255, 0.55);
+  transition: color 0.2s ease;
+}
+
+.dock-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dock-btn:hover { color: #fff; }
+.dock-btn.active { color: var(--dock-accent); }
+
+.dock-sep {
+  width: 1px;
+  height: 12px;
+  margin: 0 3px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ---------- LIRIK & FOKUS ---------- */
+button:focus { outline: none; }
+
+/* Mode lirik = kelas .lyrics-view di #island (aktif hanya saat tombol lirik menyala
+   DAN halaman musik yang terbuka; diatur di main.js → syncLyricsView).
+   Layout: status bar di atas; kiri = cover + judul, progress, tombol;
+   kanan (dipisah garis tipis) = lirik sebelumnya / sekarang / berikutnya. */
+.lyric-box { display: none; }
+
+.lyric-prev,
+.lyric-next {
+  height: 14px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lyric-prev { color: rgba(255, 255, 255, 0.45); }
+.lyric-next { color: rgba(255, 255, 255, 0.28); }
+
+.lyric-cur {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+}
+
+.lyric-cur.is-note { color: rgba(255, 255, 255, 0.55); font-weight: 500; }
+.lyric-cur.swap { animation: lyricIn 0.25s ease; }
+
+@keyframes lyricIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.t-btn.on { color: var(--dock-accent); opacity: 1; }
+
+/* -- pulau melebar + latar gradasi di bawah; warnanya (--lyric-glow / --lyric-mid) mengikuti cover lagu,
+      biru bawaan kalau tidak ada cover. Untuk mematikan: ganti gradasi di bawah dengan background: #000. -- */
+.island.expanded.lyrics-view {
+  width: 460px; /* jendela Tauri 470px; sisakan sedikit supaya bayangan tidak terpotong */
+  height: 160px;
+  box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.45);
+}
+
+.island.expanded.dock-open.lyrics-view { height: 188px; }
+
+.island.expanded.lyrics-view .expanded-view { width: 460px; }
+.island.lyrics-view .nav-arrow { top: 68px; }
+
+/* -- halaman musik jadi grid 2 kolom; .player-top / .player-right dilebur supaya anaknya
+      bisa ditaruh langsung di grid tanpa mengubah markup mode normal -- */
+.island.lyrics-view #page-music.active {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 189px; /* cover | judul | garis + lirik */
+  grid-template-rows: 62px 18px 22px;
+  column-gap: 13px;
+  row-gap: 5px;
+  align-content: start;
+  padding-top: 13px;
+  margin: 22px 26px 0;
+}
+
+.island.lyrics-view #page-music .player-top,
+.island.lyrics-view #page-music .player-right { display: contents; }
+
+/* status bar: di tengah atas, wave nempel kanan */
+.island.lyrics-view #page-music .status-row {
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  margin-top: 0;
+  justify-content: center;
+}
+
+.island.lyrics-view #page-music .status-row .wave {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  margin-left: 0;
+  transform: translateY(-50%);
+}
+
+/* kiri atas: cover + judul/artis (rata bawah cover) */
+.island.lyrics-view #page-music .cover-box { grid-column: 1; grid-row: 1; }
+
+.island.lyrics-view #page-music .track-meta {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  min-width: 0;
+}
+
+.island.lyrics-view #page-music .track-title { margin-top: 0; }
+
+/* kiri tengah/bawah: progress + tombol (tanpa volume) */
+.island.lyrics-view #page-music .progress-row {
+  grid-column: 1 / 3;
+  grid-row: 2;
+  height: 18px;
+  margin-top: 0;
+  gap: 8px;
+}
+
+.island.lyrics-view #page-music .time-label {
+  min-width: 40px;
+  font-size: 11.5px;
+  line-height: 18px;
+}
+
+.island.lyrics-view #page-music .transport-row {
+  grid-column: 1 / 3;
+  grid-row: 3;
+  height: 22px;
+  margin-top: 0;
+  padding-left: 22px;
+  justify-content: flex-start;
+  gap: 18px;
+}
+
+.island.lyrics-view #page-music .transport-main {
+  position: static;
+  height: auto;
+  transform: none;
+  gap: 18px;
+}
+
+.island.lyrics-view #page-music .t-btn.side:first-child { margin-left: 0; }
+
+/* ikon lirik saat aktif: balon putih terisi (titik di dalamnya gelap) */
+.island.lyrics-view #btn-lyrics.on { color: #fff; }
+.island.lyrics-view #btn-lyrics.on svg path:first-child { fill: currentColor; }
+.island.lyrics-view #btn-lyrics.on svg path:last-child { stroke: #0a1f5c; }
+.island.lyrics-view #page-music .transport-row > .t-btn.side:last-child { display: none; }
+
+/* kanan: garis pemisah + 3 baris lirik */
+.island.lyrics-view #page-music .lyric-box {
+  grid-column: 3;
+  grid-row: 1 / 4;
+  align-self: end;
+  min-width: 0;
+  height: 96px;
+  padding: 11px 0 0 13px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+/* ---------- TUCKED: mengecil saat ada aplikasi di depan ---------- */
+.compact-view { transition: opacity 0.2s ease; }
+
+.island.tucked {
+  width: 56px;
+  height: 5px;
+  padding: 0;
+  border-radius: 0 0 5px 5px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.island.tucked .compact-view { opacity: 0; }
+
+/* ---------- WIDGETS (halaman 4) ---------- */
+#page-widgets {
+  --wg-blue: #1f78e4;
+  --wg-card: #1c1c1e;
+}
+
+/* pemilih widget butuh ruang lebih tinggi */
+#page-widgets.editing { height: 142px; }
+.island.expanded.wg-editing { height: 182px; }
+.island.expanded.dock-open.wg-editing { height: 214px; }
+
+.wg-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.wg-card {
+  position: relative;
+  width: 100%;
+  height: 108px;
+  border-radius: 16px;
+  background: var(--wg-card);
+  overflow: hidden;
+}
+
+.wg {
+  position: absolute;
+  inset: 0;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  line-height: 13px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.wg-title {
+  font-size: 8px;
+  line-height: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+/* tombol edit (pojok kanan atas island) */
+.wg-edit {
+  position: absolute;
+  top: 3px;
+  right: 30px;
+  width: 22px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.35);
+  transition: color 0.2s ease;
+}
+
+.wg-edit:hover { color: #fff; }
+
+.wg-edit svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- pemilih: tab Left/Right + grid tile ---- */
+.wg-picker {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#page-widgets.editing .wg-picker { display: flex; }
+#page-widgets.editing .wg-board,
+#page-widgets.editing .wg-edit { display: none; }
+
+.wg-picker-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+}
+
+.wg-tab {
+  min-width: 62px;
+  height: 20px;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.1);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.wg-tab.active { background: #1f64bd; color: #fff; }
+
+.wg-done {
+  margin-left: auto;
+  height: 20px;
+  padding: 0 12px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #000;
+  background: #f2f2f7;
+}
+
+.wg-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.wg-tile {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.wg-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 162 / 108;
+  border-radius: 6.5px;
+  overflow: hidden;
+  pointer-events: none;
+  transition: box-shadow 0.15s ease;
+}
+
+.wg-thumb .wg-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 162px;
+  height: 108px;
+  transform: scale(0.385);
+  transform-origin: 0 0;
+}
+
+.wg-tile.sel .wg-thumb { box-shadow: 0 0 0 1.5px var(--wg-blue); }
+
+.wg-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 12px;
+  height: 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--wg-blue);
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+}
+
+.wg-tile-name {
+  font-size: 8.5px;
+  line-height: 11px;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wg-tile.sel .wg-tile-name { color: #fff; }
+
+/* ---- This week ---- */
+.wk-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 6px;
+  text-align: center;
+}
+
+.wk-day { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+.wk-day i {
+  font-style: normal;
+  font-size: 8px;
+  line-height: 10px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.wk-day span {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.wk-day.today span { background: var(--wg-blue); font-weight: 700; }
+
+.wk-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.wk-foot::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 99px;
+  background: #30d158;
+}
+
+.wk-sub { margin-top: 1px; font-size: 9.5px; color: rgba(255, 255, 255, 0.45); }
+
+/* ---- Next prayer ---- */
+.pr-name { margin-top: 8px; font-size: 13px; line-height: 15px; font-weight: 700; }
+
+.pr-time {
+  font-size: 22px;
+  line-height: 25px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-in { margin-top: 1px; font-size: 10px; line-height: 12px; font-weight: 600; color: #4da3ff; }
+.pr-city { margin-top: auto; font-size: 8.5px; line-height: 10px; color: rgba(255, 255, 255, 0.38); }
+
+.pr-arc {
+  position: absolute;
+  right: 6px;
+  top: 24px;
+  width: 72px;
+  height: 44px;
+  overflow: visible;
+}
+
+/* ---- Water ---- */
+.wt-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.wt-glass { width: 28px; height: 36px; flex-shrink: 0; transition: transform 0.1s ease; }
+.wt-glass:active { transform: scale(0.92); }
+.wt-glass svg { width: 28px; height: 36px; }
+.wt-glass-line { fill: none; stroke: rgba(255, 255, 255, 0.5); stroke-width: 1.5; stroke-linejoin: round; }
+.wt-glass-water { fill: #32ade6; opacity: 0.9; }
+
+.wt-info b {
+  display: block;
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.wt-info span { font-size: 9.5px; color: rgba(255, 255, 255, 0.45); }
+
+.wt-dots { margin-top: auto; display: flex; gap: 4px; }
+.wt-dots i { flex: 1; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); }
+.wt-dots i.on { background: #32ade6; }
+
+.wt-minus {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  font-size: 12px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.wt-minus:hover { color: #fff; }
+
+/* ---- Focus today ---- */
+.fc-row { flex: 1; display: flex; justify-content: space-between; align-items: flex-end; margin-top: 4px; }
+
+.fc-main b {
+  display: block;
+  font-size: 19px;
+  line-height: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-main span { font-size: 9.5px; color: rgba(255, 255, 255, 0.45); }
+.fc-bars { display: flex; align-items: flex-end; gap: 3px; height: 38px; }
+.fc-bars i { width: 6px; min-height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
+.fc-bars i.today { background: var(--pomo-focus); }
+.fc-sub { margin-top: 5px; font-size: 8.5px; line-height: 10px; color: rgba(255, 255, 255, 0.4); }
+
+/* ---- World clock ---- */
+.wc-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.wc-dot { width: 6px; height: 6px; border-radius: 99px; flex-shrink: 0; }
+.wc-city { flex: 1; min-width: 0; font-size: 11px; line-height: 12px; font-weight: 600; }
+.wc-city small { display: block; font-size: 8.5px; line-height: 11px; font-weight: 500; color: rgba(255, 255, 255, 0.45); }
+.wc-time { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---- Battery ---- */
+.bt-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.bt-ring { position: relative; width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; }
+.bt-ring svg.bt-svg { width: 38px; height: 38px; transform: rotate(-90deg); }
+.bt-track { fill: none; stroke: var(--bat-track); stroke-width: 4; }
+.bt-fill { fill: none; stroke: var(--bat-color); stroke-width: 4; stroke-linecap: round; }
+.bt-bolt { position: absolute; width: 11px; height: 11px; fill: #fff; }
+.bt-pct { font-size: 19px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bt-line { font-size: 9.5px; line-height: 12px; color: rgba(255, 255, 255, 0.55); }
+
+/* ---- Moon ---- */
+.mn-row { display: flex; align-items: center; gap: 10px; margin-top: 9px; }
+.mn-art { width: 38px; height: 38px; flex-shrink: 0; }
+.mn-dark { fill: #3a3a3c; }
+.mn-lit { fill: #e8e6df; }
+.mn-name { font-size: 13px; line-height: 15px; font-weight: 700; }
+.mn-line { font-size: 9.5px; line-height: 12px; color: rgba(255, 255, 255, 0.5); }
+
+/* ---- Countdown ---- */
+.cd-main { display: flex; align-items: baseline; gap: 6px; margin-top: 9px; }
+.cd-main b { font-size: 28px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cd-main span { font-size: 10.5px; line-height: 12px; color: rgba(255, 255, 255, 0.55); }
+.cd-bar { margin-top: auto; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.cd-bar i { display: block; height: 100%; border-radius: 99px; background: #f5a524; }
+.cd-sub { margin-top: 5px; font-size: 9px; line-height: 10px; color: rgba(255, 255, 255, 0.42); }
+
+/* ---- Weather ---- */
+.wg.wx-day { background: linear-gradient(160deg, #3a7bd5 0%, #1c3f73 100%); }
+.wg.wx-night { background: linear-gradient(160deg, #2c2159 0%, #120d2a 100%); }
+
+.wx-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.wx-ic { width: 24px; height: 24px; margin: -2px -3px 0 0; }
+.wx-day-name { margin-top: -2px; font-size: 13px; line-height: 15px; font-weight: 700; }
+.wx-cond { font-size: 9.5px; line-height: 12px; color: rgba(255, 255, 255, 0.7); }
+.wx-bottom { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; }
+.wx-temp { font-size: 26px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wx-hl { font-size: 9px; line-height: 11px; color: rgba(255, 255, 255, 0.65); text-align: right; }
+
+/* ---------- SHOLAT (halaman 5) ---------- */
+#page-prayer {
+  --pr-blue: #1f78e4;
+  --pr-sky: #4da3ff;
+  --pr-card: #1c1c1e;
+}
+
+/* baris atas: judul + status (baterai, tanggal, jam, wave) */
+.sh-top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 18px;
+  margin-top: -5px;
+}
+
+.sh-title { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.sh-top .status-row { flex: 1; min-width: 0; margin-top: 0; }
+
+.sh-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+/* kiri: sholat berikutnya */
+.sh-left { width: 124px; flex-shrink: 0; display: flex; flex-direction: column; }
+
+.sh-when {
+  font-size: 9.5px;
+  line-height: 13px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+}
+
+.sh-when em { margin-left: 5px; font-style: normal; color: var(--pr-sky); }
+
+.sh-big {
+  margin-top: 1px;
+  font-size: 26px;
+  line-height: 30px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.sh-eta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+.sh-eta b { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.sh-eta span {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--pr-sky);
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-bar {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.sh-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 99px;
+  background: #1e90ff;
+  transition: width 0.4s linear;
+}
+
+.sh-divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 0 6px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* kanan: lengkung matahari + label */
+.sh-right { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.sh-chart { display: block; width: 100%; height: 60px; overflow: visible; }
+
+.sh-dot { fill: #c4c6ff; }
+.sh-dot.next { fill: #fff; stroke: #4da3ff; stroke-width: 1.6; }
+
+.sh-marks { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 3px; }
+
+.sh-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 8px;
+  line-height: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.sh-mt { font-variant-numeric: tabular-nums; }
+.sh-mark.next { color: var(--pr-sky); }
+
+.sh-gear {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.4);
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.sh-gear:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+
+.sh-gear svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ---- mode atur ---- */
+.sh-editview { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 6px; }
+
+#page-prayer.editing .sh-top,
+#page-prayer.editing .sh-main { display: none; }
+#page-prayer.editing .sh-editview { display: flex; }
+
+.sh-head {
+  flex-shrink: 0;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sh-edit-title { font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+
+.sh-edit-title small {
+  margin-left: 6px;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.sh-actions { display: flex; gap: 4px; }
+
+.sh-btn {
+  height: 16px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.1);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sh-btn:hover { color: #fff; }
+.sh-btn.danger { color: #ff6b61; background: rgba(255, 69, 58, 0.2); }
+.sh-btn.done { color: #000; background: #f2f2f7; }
+
+.sh-cols {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.sh-col {
+  height: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--pr-card);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sh-n {
+  font-size: 8.5px;
+  line-height: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.sh-t {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-a {
+  height: 10px;
+  font-size: 8px;
+  line-height: 10px;
+  font-weight: 700;
+  color: #ff9f0a;
+}
+
+.sh-col.next {
+  background: rgba(31, 120, 228, 0.28);
+  box-shadow: 0 0 0 1.5px var(--pr-blue);
+}
+
+.sh-col.next .sh-n { color: var(--pr-sky); }
+
+.sh-step {
+  display: grid;
+  width: 100%;
+  height: 14px;
+  place-items: center;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sh-step:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.sh-step:active { background: rgba(255, 255, 255, 0.2); }
+
+.sh-hint {
+  font-size: 9px;
+  line-height: 12px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* ---------- TRANSISI MODE LIRIK (halus) ----------
+   Urutan (diatur main.js → setLyricsView): isi halaman memudar (.lyrics-swap) →
+   layout berganti saat isi tak terlihat, cangkang island mulai melebar/menyempit →
+   isi muncul lagi, lirik masuk dari kanan. Gradasi warna cover memudar lewat opacity
+   (gradient tidak bisa dianimasikan langsung). */
+.island::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* properti terdaftar (@property) tidak diwarisi otomatis, jadi diwariskan manual */
+  --lyric-glow: inherit;
+  --lyric-mid: inherit;
+  background: linear-gradient(180deg, #000 0%, #000 38%, var(--lyric-mid) 70%, var(--lyric-glow) 100%);
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+
+.island.expanded.lyrics-view::before { opacity: 1; }
+
+.compact-view { position: relative; z-index: 1; }
+
+.island-page { transition: opacity 0.26s ease 0.06s; }
+.island.lyrics-swap .island-page { opacity: 0; transition-duration: 0.11s; transition-delay: 0s; }
+
+@keyframes lyricBoxIn {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.island.lyrics-view #page-music .lyric-box {
+  animation: lyricBoxIn 0.42s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ikon lirik: balon terisi memudar masuk, bukan langsung berganti */
+#btn-lyrics svg path { transition: fill 0.25s ease, stroke 0.25s ease; }
+#btn-lyrics svg path:first-child { fill: rgb(255 255 255 / 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .island::before,
+  .island-page,
+  .expanded-view { transition: none; }
+  .island.lyrics-view #page-music .lyric-box { animation: none; }
+}
+/* ---------- PILL LIRIK (lirik menyala, island tidak disorot) ----------
+   Pill sempit berisi ikon lagu, satu baris lirik, dan wave. Kursor masuk → island membuka ke tampilan lirik penuh. */
+.lyric-pill {
+  display: none;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+}
+
+.island.pill-mode {
+  width: 380px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 0 0 18px 18px;
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.5);
+}
+
+.island.pill-mode .compact-view { display: none; }
+.island.pill-mode .lyric-pill { display: flex; }
+.island.pill-mode::before { opacity: 1; }
+
+.lp-cover {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.lp-cover i { font-style: normal; line-height: 1; }
+.lp-cover img { display: none; width: 100%; height: 100%; object-fit: cover; }
+.lp-cover.has-cover img { display: block; }
+.lp-cover.has-cover i { display: none; }
+
+.lp-text {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lp-text.is-note { color: rgba(255, 255, 255, 0.6); font-weight: 500; }
+.lp-text.swap { animation: lyricIn 0.25s ease; }

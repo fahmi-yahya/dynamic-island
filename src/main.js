@@ -24,6 +24,8 @@ const coverImgEl = document.getElementById("cover-img");
 const trackTitleEl = document.getElementById("track-title");
 const trackArtistEl = document.getElementById("track-artist");
 const trackAlbumEl = document.getElementById("track-album");
+const compactCoverEl = document.querySelector(".compact-cover");
+const compactCoverImgEl = document.getElementById("compact-cover-img");
 const timeElapsedEl = document.getElementById("time-elapsed");
 const timeRemainEl = document.getElementById("time-remain");
 const progressFillEl = document.getElementById("progress-fill");
@@ -826,6 +828,11 @@ function renderMusic() {
           "has-cover",
           Boolean(cover),
         );
+      }
+      if (compactCoverImgEl) {
+        if (cover) compactCoverImgEl.src = cover;
+        else compactCoverImgEl.removeAttribute("src");
+        compactCoverEl?.classList.toggle("has-cover", Boolean(cover));
       }
       if (cover) {
         coverImgEl.src = cover; // warna aksen dihitung di event "load"

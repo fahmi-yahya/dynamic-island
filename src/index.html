@@ -17,7 +17,7 @@
 <body>
   <!-- Mode compact halaman musik. Hapus "music-compact" untuk kembali ke tampilan lengkap. -->
   <div id="island" class="island music-view music-compact">
-    <!-- COMPACT: ring baterai | jam | wave -->
+    <!-- COMPACT: ring baterai | jam | wave (di Mac ber-notch: cover | wave) -->
     <div class="compact-view">
       <span class="ring">
         <svg class="bat-ring-svg" viewBox="0 0 22 22">
@@ -29,6 +29,10 @@
         </svg>
       </span>
       <span id="compact-clock" class="compact-clock">00:00</span>
+      <span class="compact-cover" aria-hidden="true">
+        <img id="compact-cover-img" alt="" />
+        <i>♪</i>
+      </span>
       <span class="wave"><span></span><span></span><span></span><span></span><span></span></span>
     </div>
 

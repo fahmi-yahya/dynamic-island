@@ -172,15 +172,46 @@ svg { display: block; }
   font-variant-numeric: tabular-nums;
 }
 
+/* Cover kecil di sisi kiri notch saat island menciut dan ada lagu. */
+.compact-cover {
+  display: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #1c1c1e;
+  place-items: center;
+  font-size: 12px;
+  color: #8e8e93;
+}
+
+.compact-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+
+.compact-cover.has-cover img { display: block; }
+.compact-cover.has-cover i { display: none; }
+
 .island.expanded .compact-view { display: none; }
 
-/* The camera occupies the middle of the top row; keep controls on its visible sides. */
+/* The camera occupies the middle of the top row. When nothing is playing the
+   pill is exactly the notch width, so it hides behind the camera housing. A
+   playing track widens it a little and shows the cover on the left and the
+   wave on the right, leaving the notch itself uncovered. */
 :root[data-notched-display] .island {
-  --notch-header-width: min(100vw, calc(var(--notch-width) + 128px));
+  --notch-header-width: var(--notch-width);
+  --compact-music-extra: 96px;
   box-sizing: content-box;
   min-width: var(--notch-header-width);
   background: linear-gradient(transparent var(--notch-height), #000 var(--notch-height));
   box-shadow: none;
+}
+
+:root[data-notched-display] .island.playing:not(.expanded) {
+  --notch-header-width: min(100vw, calc(var(--notch-width) + var(--compact-music-extra)));
 }
 
 :root[data-notched-display] .island:not(.expanded) {
@@ -188,6 +219,11 @@ svg { display: block; }
   height: var(--notch-height);
   padding: 0;
   border-radius: 0 0 10px 10px;
+}
+
+/* Pill lirik punya tata letak sendiri; pertahankan lebar lamanya. */
+:root[data-notched-display] .island.pill-mode:not(.expanded) {
+  width: min(100vw, calc(var(--notch-width) + 128px));
 }
 
 :root[data-notched-display] .island.expanded {
@@ -201,18 +237,32 @@ svg { display: block; }
   transform: translateX(-50%);
   width: 100%;
   height: var(--notch-height);
-  padding-inline: max(0px, calc((100% - var(--notch-header-width)) / 2));
   display: grid;
-  grid-template-columns: 1fr 1fr var(--notch-width) 2fr;
+  grid-template-columns: 1fr var(--notch-width) 1fr;
   grid-template-rows: 1fr;
   gap: 0;
   place-items: center;
   background: #000;
 }
 
-:root[data-notched-display] .compact-view .ring { grid-area: 1 / 1; }
-:root[data-notched-display] .compact-view .wave { grid-area: 1 / 2; }
-:root[data-notched-display] .compact-view .compact-clock { grid-area: 1 / 4; }
+:root[data-notched-display] .island:is(.expanded, .pill-mode) .compact-view {
+  display: none;
+}
+
+/* macOS already shows the clock and battery in the menu bar. */
+:root[data-notched-display] .compact-view .ring,
+:root[data-notched-display] .compact-view .compact-clock { display: none; }
+
+:root[data-notched-display] .compact-view .compact-cover { grid-area: 1 / 1; }
+:root[data-notched-display] .compact-view .wave { grid-area: 1 / 3; }
+
+/* Tanpa lagu yang diputar: jangan menggambar apa pun di atas notch. */
+:root[data-notched-display] .island:not(.playing) .compact-view :is(.compact-cover, .wave) {
+  display: none;
+}
+
+:root[data-notched-display] .island.playing .compact-view .compact-cover { display: grid; }
+:root[data-notched-display] .island.playing .compact-view .wave { display: flex; }
 
 :root[data-notched-display] .island :is(.expanded-view, .po-alert, .lb-alert, .hud) {
   top: var(--notch-height);

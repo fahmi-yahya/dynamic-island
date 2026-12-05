@@ -1,24 +1,42 @@
+#[cfg(windows)]
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde::Serialize;
-use tauri::{Manager, PhysicalPosition};
+#[cfg(target_os = "macos")]
+use objc2::MainThreadMarker;
+#[cfg(target_os = "macos")]
+use objc2_app_kit::{NSFloatingWindowLevel, NSScreen, NSStatusWindowLevel, NSWindow};
+use tauri::Manager;
+#[cfg(not(target_os = "macos"))]
+use tauri::PhysicalPosition;
+#[cfg(windows)]
 use std::time::{SystemTime, UNIX_EPOCH};
+#[cfg(windows)]
 use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSession,
     GlobalSystemMediaTransportControlsSessionManager,
     GlobalSystemMediaTransportControlsSessionMediaProperties,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus,
 };
+#[cfg(windows)]
 use windows::Storage::Streams::{DataReader, InputStreamOptions};
+#[cfg(windows)]
 use windows::Win32::Foundation::{BOOL, RECT};
+#[cfg(windows)]
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+#[cfg(windows)]
 use windows::Win32::Media::Audio::{eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator};
+#[cfg(windows)]
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_ALL, COINIT_MULTITHREADED};
+#[cfg(windows)]
 use std::sync::atomic::{AtomicI32, Ordering as AtomicOrdering};
+#[cfg(windows)]
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
+#[cfg(windows)]
 use windows::Win32::UI::WindowsAndMessaging::{
     GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowTextW, IsIconic, IsWindowVisible,
 };
 
+#[cfg(windows)]
 #[derive(Serialize)]
 struct MediaSessionInfo {
     title: String,
@@ -29,6 +47,7 @@ struct MediaSessionInfo {
     duration_sec: f64,
 }
 
+#[cfg(windows)]
 fn read_thumbnail_base64(
     props: &GlobalSystemMediaTransportControlsSessionMediaProperties,
 ) -> Option<String> {
@@ -60,6 +79,7 @@ fn read_thumbnail_base64(
     Some(format!("data:{};base64,{}", mime, STANDARD.encode(buffer)))
 }
 
+#[cfg(windows)]
 fn session_is_playing(s: &GlobalSystemMediaTransportControlsSession) -> bool {
     s.GetPlaybackInfo()
         .ok()
@@ -71,6 +91,7 @@ fn session_is_playing(s: &GlobalSystemMediaTransportControlsSession) -> bool {
 /// Pilih sesi media yang SEDANG Playing (bisa dari tab / aplikasi mana pun). Kalau tidak ada yang
 /// main, pakai sesi "current" Windows. Tanpa ini, sesi "current" yang sedang pause bisa menutupi
 /// sesi lain yang sebenarnya sedang memutar lagu → wave tidak bergerak.
+#[cfg(windows)]
 fn pick_session(
     manager: &GlobalSystemMediaTransportControlsSessionManager,
 ) -> Option<GlobalSystemMediaTransportControlsSession> {
@@ -88,6 +109,7 @@ fn pick_session(
     current
 }
 
+#[cfg(windows)]
 fn fetch_media_session_blocking() -> Result<Option<MediaSessionInfo>, String> {
     let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
         .map_err(|e| e.to_string())?
@@ -150,10 +172,13 @@ fn fetch_media_session_blocking() -> Result<Option<MediaSessionInfo>, String> {
     }))
 }
 
+#[cfg(windows)]
 const WIN_EPOCH_OFFSET_TICKS: i64 = 116_444_736_000_000_000; // 1601 -> 1970, satuan 100ns
+#[cfg(windows)]
 const TICKS_PER_SEC: f64 = 10_000_000.0;
 
 /// Posisi (detik, sudah diekstrapolasi saat playing) dan durasi lagu.
+#[cfg(windows)]
 fn read_timeline(session: &GlobalSystemMediaTransportControlsSession, is_playing: bool) -> (f64, f64) {
     let Ok(tl) = session.GetTimelineProperties() else {
         return (0.0, 0.0);
@@ -183,6 +208,7 @@ fn read_timeline(session: &GlobalSystemMediaTransportControlsSession, is_playing
     (pos as f64 / TICKS_PER_SEC, dur as f64 / TICKS_PER_SEC)
 }
 
+#[cfg(windows)]
 fn media_control_blocking(action: &str) -> Result<(), String> {
     let manager = GlobalSystemMediaTransportControlsSessionManager::RequestAsync()
         .map_err(|e| e.to_string())?
@@ -203,6 +229,7 @@ fn media_control_blocking(action: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(windows)]
 #[tauri::command]
 async fn media_control(action: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || media_control_blocking(&action))
@@ -410,6 +437,7 @@ async fn fetch_lyrics(
         .map_err(|e| e.to_string())?
 }
 
+#[cfg(windows)]
 #[tauri::command]
 async fn get_media_session() -> Result<Option<MediaSessionInfo>, String> {
     tauri::async_runtime::spawn_blocking(fetch_media_session_blocking)
@@ -424,38 +452,157 @@ fn sync_cursor_passthrough(
     top: f64,
     right: f64,
     bottom: f64,
+    notch_header: Option<[f64; 4]>,
 ) -> Result<bool, String> {
     let window = app
         .get_webview_window("main")
         .ok_or_else(|| "Main window not found".to_string())?;
 
-    let cursor = app.cursor_position().map_err(|e| e.to_string())?;
-    let win_pos = window.outer_position().map_err(|e| e.to_string())?;
-    let scale = window.scale_factor().unwrap_or(1.0);
+    #[cfg(target_os = "macos")]
+    {
+        let mtm = MainThreadMarker::new().ok_or("Cursor hit test must run on the main thread")?;
+        with_ns_window(&window, mtm, |native| {
+            let cursor = native.mouseLocationOutsideOfEventStream();
+            // AppKit's borderless window and the webview use points, with opposite Y axes.
+            let y = native.frame().size.height - cursor.y;
+            let in_body = cursor.x >= left && cursor.x < right && y >= top && y < bottom;
+            let in_header = notch_header.is_some_and(|[left, top, right, bottom]| {
+                cursor.x >= left && cursor.x < right && y >= top && y < bottom
+            });
+            let inside = in_body || in_header;
+            if native.ignoresMouseEvents() == inside {
+                native.setIgnoresMouseEvents(!inside);
+            }
+            inside
+        })
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = notch_header;
+        let cursor = app.cursor_position().map_err(|e| e.to_string())?;
+        let win_pos = window.outer_position().map_err(|e| e.to_string())?;
+        let scale = window.scale_factor().unwrap_or(1.0);
+        let win_x = f64::from(win_pos.x);
+        let win_y = f64::from(win_pos.y);
+        let inside = cursor.x >= win_x + left * scale
+            && cursor.x <= win_x + right * scale
+            && cursor.y >= win_y + top * scale
+            && cursor.y <= win_y + bottom * scale;
+        window
+            .set_ignore_cursor_events(!inside)
+            .map_err(|e| e.to_string())?;
+        Ok(inside)
+    }
+}
 
-    let win_x = win_pos.x as f64;
-    let win_y = win_pos.y as f64;
+#[cfg(target_os = "macos")]
+fn with_ns_window<T>(
+    window: &tauri::WebviewWindow,
+    _mtm: MainThreadMarker,
+    f: impl FnOnce(&NSWindow) -> T,
+) -> Result<T, String> {
+    let ptr = window.ns_window().map_err(|e| e.to_string())?;
+    // Tauri owns the NSWindow; borrow it on the main thread for this call only.
+    let native = unsafe { ptr.cast::<NSWindow>().as_ref() }.ok_or("NSWindow not found")?;
+    Ok(f(native))
+}
 
-    let box_left = win_x + (left * scale);
-    let box_top = win_y + (top * scale);
-    let box_right = win_x + (right * scale);
-    let box_bottom = win_y + (bottom * scale);
+#[cfg(target_os = "macos")]
+fn anchor_macos_window(window: &tauri::WebviewWindow, mtm: MainThreadMarker) -> Result<(), String> {
+    let (notch_width, notch_height) = with_ns_window(window, mtm, |native| {
+        let screen = native
+            .screen()
+            .or_else(|| NSScreen::screens(mtm).firstObject())
+            .ok_or("No screen available")?;
+        let screen_frame = screen.frame();
+        let (center_x, top, notch_width, notch_height) = match notch_geometry(&screen) {
+            Some((center, width, height)) => (center, screen_frame.max().y, width, height),
+            None => (screen_frame.mid().x, screen.visibleFrame().max().y, 0.0, 0.0),
+        };
 
-    let inside = cursor.x >= box_left
-        && cursor.x <= box_right
-        && cursor.y >= box_top
-        && cursor.y <= box_bottom;
+        let previous_level = native.level();
+        // Floating windows are constrained below the menu bar, which can be taller than the notch.
+        let level = if notch_height > 0.0 {
+            NSStatusWindowLevel
+        } else {
+            NSFloatingWindowLevel
+        };
+        if previous_level != level {
+            native.setLevel(level);
+        }
 
+        let current = native.frame();
+        let mut frame = current;
+        if level == NSStatusWindowLevel || previous_level == NSStatusWindowLevel {
+            let config = window
+                .app_handle()
+                .config()
+                .app
+                .windows
+                .iter()
+                .find(|config| config.label == window.label())
+                .ok_or("Main window configuration not found")?;
+            frame.size.height = config.height + notch_height;
+        }
+
+        // AppKit's frame origin is the bottom-left corner.
+        frame.origin.x = center_x - frame.size.width / 2.0;
+        frame.origin.y = top - frame.size.height;
+        // AppKit snaps the origin to backing pixels. Avoid reacting to our own move event.
+        let scale = screen.backingScaleFactor();
+        frame.origin.x = (frame.origin.x * scale).round() / scale;
+        frame.origin.y = (frame.origin.y * scale).round() / scale;
+        if current.size != frame.size {
+            native.setFrame_display(frame, true);
+        } else if current.origin != frame.origin {
+            native.setFrameOrigin(frame.origin);
+        }
+        Ok::<_, &str>((notch_width, notch_height))
+    })??;
     window
-        .set_ignore_cursor_events(!inside)
-        .map_err(|e| e.to_string())?;
+        .eval(format!(
+            "document.documentElement.style.setProperty('--notch-width', '{notch_width}px');\
+             document.documentElement.style.setProperty('--notch-height', '{notch_height}px');\
+             document.documentElement.toggleAttribute('data-notched-display', {});",
+            notch_height > 0.0
+        ))
+        .map_err(|e| e.to_string())
+}
 
-    Ok(inside)
+#[cfg(target_os = "macos")]
+fn notch_geometry(screen: &NSScreen) -> Option<(f64, f64, f64)> {
+    if !objc2::available!(macos = 12.0) {
+        return None;
+    }
+    let height = screen.safeAreaInsets().top;
+    if height <= 0.0 {
+        return None;
+    }
+    let left = screen.auxiliaryTopLeftArea();
+    let right = screen.auxiliaryTopRightArea();
+    let width = right.min().x - left.max().x;
+    if left.is_empty() || right.is_empty() || width <= 0.0 {
+        return None;
+    }
+    Some((left.max().x + width / 2.0, width, height))
+}
+
+#[cfg(target_os = "macos")]
+fn refresh_macos_anchor(app: &tauri::AppHandle) {
+    if let (Some(window), Some(mtm)) = (
+        app.get_webview_window("main"),
+        MainThreadMarker::new(),
+    ) {
+        if let Err(error) = anchor_macos_window(&window, mtm) {
+            eprintln!("Could not position Dynamic Island: {error}");
+        }
+    }
 }
 
 /// true  = ada aplikasi di depan yang menutupi area tengah-atas layar (tempat island)
 /// false = tidak ada (desktop, taskbar, jendela di tempat lain, atau diminimize)
 /// null  = jendela island sendiri yang aktif, jadi pakai status sebelumnya
+#[cfg(windows)]
 #[tauri::command]
 fn get_foreground_cover(app: tauri::AppHandle) -> Result<Option<bool>, String> {
     let window = app
@@ -551,6 +698,7 @@ fn get_foreground_cover(app: tauri::AppHandle) -> Result<Option<bool>, String> {
 /// false = ada aplikasi yang aktif (jendela apa pun)
 /// null  = belum bisa dipastikan (jendela island sendiri aktif, atau sedang pindah jendela),
 ///         jadi pakai status sebelumnya
+#[cfg(windows)]
 #[tauri::command]
 fn get_on_desktop(app: tauri::AppHandle) -> Result<Option<bool>, String> {
     let window = app
@@ -585,8 +733,10 @@ fn get_on_desktop(app: tauri::AppHandle) -> Result<Option<bool>, String> {
 // Volume: Windows Core Audio (IAudioEndpointVolume), langsung dari proses ini.
 // Kecerahan: WMI (WmiMonitorBrightness) lewat satu proses PowerShell kecil yang dibaca terus-menerus;
 // hanya ada di layar internal laptop. Kalau tidak tersedia, `brightness` bernilai null.
+#[cfg(windows)]
 static BRIGHTNESS: AtomicI32 = AtomicI32::new(-1);
 
+#[cfg(windows)]
 #[derive(Serialize)]
 struct Levels {
     volume: f64,
@@ -594,6 +744,7 @@ struct Levels {
     brightness: Option<i32>,
 }
 
+#[cfg(windows)]
 fn endpoint_volume() -> Result<IAudioEndpointVolume, String> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -608,6 +759,7 @@ fn endpoint_volume() -> Result<IAudioEndpointVolume, String> {
     }
 }
 
+#[cfg(windows)]
 fn get_levels_blocking() -> Result<Levels, String> {
     let ep = endpoint_volume()?;
     let (volume, muted) = unsafe {
@@ -623,6 +775,7 @@ fn get_levels_blocking() -> Result<Levels, String> {
     })
 }
 
+#[cfg(windows)]
 fn set_volume_blocking(level: f64) -> Result<(), String> {
     let ep = endpoint_volume()?;
     let v = level.clamp(0.0, 1.0) as f32;
@@ -636,6 +789,7 @@ fn set_volume_blocking(level: f64) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(windows)]
 fn toggle_mute_blocking() -> Result<(), String> {
     let ep = endpoint_volume()?;
     unsafe {
@@ -646,6 +800,7 @@ fn toggle_mute_blocking() -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(windows)]
 #[tauri::command]
 async fn get_levels() -> Result<Levels, String> {
     tauri::async_runtime::spawn_blocking(get_levels_blocking)
@@ -653,6 +808,7 @@ async fn get_levels() -> Result<Levels, String> {
         .map_err(|e| e.to_string())?
 }
 
+#[cfg(windows)]
 #[tauri::command]
 async fn set_volume(level: f64) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || set_volume_blocking(level))
@@ -660,6 +816,7 @@ async fn set_volume(level: f64) -> Result<(), String> {
         .map_err(|e| e.to_string())?
 }
 
+#[cfg(windows)]
 #[tauri::command]
 async fn toggle_mute() -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(toggle_mute_blocking)
@@ -667,6 +824,7 @@ async fn toggle_mute() -> Result<(), String> {
         .map_err(|e| e.to_string())?
 }
 
+#[cfg(windows)]
 fn powershell() -> std::process::Command {
     use std::os::windows::process::CommandExt;
     let mut cmd = std::process::Command::new("powershell");
@@ -675,6 +833,7 @@ fn powershell() -> std::process::Command {
     cmd
 }
 
+#[cfg(windows)]
 #[tauri::command]
 async fn set_brightness(level: i32) -> Result<(), String> {
     let level = level.clamp(0, 100);
@@ -699,6 +858,7 @@ async fn set_brightness(level: i32) -> Result<(), String> {
 
 /// Satu proses PowerShell yang mencetak kecerahan saat ini tiap 0,5 detik (berhenti sendiri
 /// kalau aplikasi ini ditutup, atau langsung keluar kalau layar tidak mendukung WMI brightness).
+#[cfg(windows)]
 fn start_brightness_watcher() {
     std::thread::spawn(|| {
         use std::io::{BufRead, BufReader};
@@ -733,25 +893,54 @@ fn start_brightness_watcher() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Finished && webview.label() == "main" {
+                refresh_macos_anchor(webview.app_handle());
+            }
+        })
+        .on_window_event(|window, event| {
+            if window.label() == "main"
+                && matches!(
+                    event,
+                    tauri::WindowEvent::Moved(_) | tauri::WindowEvent::ScaleFactorChanged { .. }
+                )
+            {
+                refresh_macos_anchor(window.app_handle());
+            }
+        });
+
+    builder
         .invoke_handler(tauri::generate_handler![
+            #[cfg(windows)]
             get_media_session,
+            #[cfg(windows)]
             media_control,
             fetch_lyrics,
+            #[cfg(windows)]
             get_foreground_cover,
+            #[cfg(windows)]
             get_on_desktop,
             sync_cursor_passthrough,
+            #[cfg(windows)]
             get_levels,
+            #[cfg(windows)]
             set_volume,
+            #[cfg(windows)]
             toggle_mute,
+            #[cfg(windows)]
             set_brightness
         ])
         .setup(|app| {
+            #[cfg(windows)]
             start_brightness_watcher();
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_decorations(false);
                 let _ = window.set_shadow(false);
 
+                #[cfg(not(target_os = "macos"))]
                 if let Ok(Some(monitor)) = window.primary_monitor() {
                     let screen_size = monitor.size();
                     let win_size = window.outer_size().unwrap_or_default();

@@ -344,11 +344,15 @@ async function poll() {
 
 // Panggilan berikutnya dijadwalkan setelah yang sekarang selesai (tidak menumpuk kalau Rust lambat).
 // Cepat (250 ms) hanya saat HUD / bar geser terbuka, selebihnya 400 ms.
-(function pollLoop() {
-  poll().finally(() => {
-    setTimeout(
-      pollLoop,
-      hudVisible || island?.classList.contains("vol-open") ? 250 : 400,
-    );
-  });
-})();
+if (/\bWindows\b/.test(navigator.userAgent)) {
+  (function pollLoop() {
+    poll().finally(() => {
+      setTimeout(
+        pollLoop,
+        hudVisible || island?.classList.contains("vol-open") ? 250 : 400,
+      );
+    });
+  })();
+} else if (volBtn) {
+  volBtn.disabled = true;
+}

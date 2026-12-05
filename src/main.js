@@ -71,7 +71,9 @@ function loop(fn, ms) {
 }
 
 // Interval (ms). Naikkan kalau mau lebih hemat, turunkan kalau terasa kurang responsif.
-const POLL_CURSOR_MS = 120; // click-through: kursor masuk / keluar island (dulu 80)
+const isNotchedDisplay = () => document.documentElement.hasAttribute("data-notched-display");
+const POLL_CURSOR_MS = 120;
+const POLL_NOTCH_CURSOR_MS = 40;
 const POLL_FOREGROUND_MS = 800; // island menciut saat ada aplikasi di depan (dulu 400)
 const POLL_DESKTOP_MS = 800; // island muncul saat di desktop (dulu 400)
 const POLL_MEDIA_MS = 1500;
@@ -80,12 +82,18 @@ const POLL_MEDIA_MS = 1500;
 // Kotak island disimpan (cache) dan hanya dihitung ulang saat ukurannya berubah. Dulu
 // getBoundingClientRect() dipanggil tiap 80 ms, dan tiap ada animasi itu memaksa layout ulang.
 let islandRect = island ? island.getBoundingClientRect() : null;
+const compactView = island?.querySelector(".compact-view");
+let compactRect = compactView?.getBoundingClientRect();
 if (island) {
   const refreshRect = () => {
     islandRect = island.getBoundingClientRect();
+    compactRect = compactView?.getBoundingClientRect();
   };
-  if ("ResizeObserver" in window)
-    new ResizeObserver(refreshRect).observe(island, { box: "border-box" });
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(refreshRect);
+    observer.observe(island, { box: "border-box" });
+    if (compactView) observer.observe(compactView, { box: "border-box" });
+  }
   window.addEventListener("resize", refreshRect);
 }
 
@@ -95,19 +103,33 @@ async function pollCursorPassthrough() {
   if (!invoke) return;
 
   const rect = islandRect;
+  const nativeHover = isNotchedDisplay();
+  const header = nativeHover ? compactRect : null;
   const tucked = island.classList.contains("tucked");
   const padX = tucked ? 30 : 0;
   const padY = tucked ? 6 : 0;
   try {
     const inside = await invoke("sync_cursor_passthrough", {
       left: rect.left - padX,
-      top: rect.top,
+      top: header?.bottom ?? rect.top,
       right: rect.right + padX,
       bottom: rect.bottom + padY,
+      notchHeader: header && [header.left, header.top, header.right, header.bottom],
     });
+    if (nativeHover !== isNotchedDisplay()) return;
     if (inside !== cursorNear) {
       cursorNear = inside;
-      syncTuck();
+      if (nativeHover) {
+        // AppKit reads the pointer even while the window is passing events through.
+        if (inside) {
+          if (!hoverDismissed) openIsland();
+        } else {
+          hoverDismissed = false;
+          scheduleCollapse();
+        }
+      } else {
+        syncTuck();
+      }
     }
   } catch (_) {}
 }
@@ -115,6 +137,7 @@ async function pollCursorPassthrough() {
 // --- HOVER & EXPAND STATE ---
 let isHovered = false;
 let collapseTimer = null;
+let hoverDismissed = false;
 let peeking = false;
 let peekTimer = null;
 let lastTitle = null;
@@ -178,6 +201,7 @@ window.addEventListener("shelf-drag", (e) => {
     if (dropped) {
       // dilepas di atas island: kursor memang ada di dalam, jadi anggap sedang di-hover
       clearTimeout(collapseTimer);
+      collapseTimer = null;
       isHovered = true;
       pageBeforeDrag = null;
     } else if (pageBeforeDrag) {
@@ -309,21 +333,53 @@ function peek() {
   }, 4000);
 }
 
-island?.addEventListener("mouseenter", () => {
+function openIsland() {
   clearTimeout(collapseTimer);
+  collapseTimer = null;
+  if (isHovered) return;
   isHovered = true;
   renderCalendar(true);
   syncExpandState();
-});
+}
 
-island?.addEventListener("mouseleave", () => {
+function scheduleCollapse() {
+  if (!isHovered || collapseTimer !== null) return;
   collapseTimer = setTimeout(() => {
+    collapseTimer = null;
     isHovered = false;
     dockWanted = false;
     clearTimeout(dockTimer);
     dockTimer = null;
     syncExpandState();
   }, 240);
+}
+
+if ("MutationObserver" in window) {
+  new MutationObserver(() => {
+    cursorNear = false;
+    hoverDismissed = false;
+    scheduleCollapse();
+  }).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-notched-display"],
+  });
+}
+
+island?.addEventListener("mouseenter", () => {
+  if (!isNotchedDisplay()) openIsland();
+});
+
+island?.addEventListener("mouseleave", () => {
+  if (!isNotchedDisplay()) scheduleCollapse();
+});
+
+island?.addEventListener("click", (event) => {
+  if (!isNotchedDisplay()) return;
+  if (event.target.closest(".compact-view") || !island.classList.contains("expanded")) {
+    if (event.detail > 0) cursorNear = true;
+    hoverDismissed = false;
+    openIsland();
+  }
 });
 
 // pemilih widget lebih tinggi (lihat styles.css), jadi area pemicu dock ikut turun
@@ -342,7 +398,8 @@ function setDockWanted(v) {
 island?.addEventListener("mousemove", (e) => {
   if (!isHovered || !island.classList.contains("expanded")) return;
   const r = islandRect || island.getBoundingClientRect();
-  const y = e.clientY - r.top;
+  const contentTop = isNotchedDisplay() && compactRect ? compactRect.bottom : r.top;
+  const y = e.clientY - contentTop;
   const dx = Math.abs(e.clientX - (r.left + r.width / 2));
   const zoneY = dockZoneY();
 
@@ -364,8 +421,12 @@ island?.addEventListener("mousemove", (e) => {
 btnCompactToggleEl?.addEventListener("click", (e) => {
   e.stopPropagation();
   clearTimeout(collapseTimer);
+  collapseTimer = null;
+  hoverDismissed = isNotchedDisplay() && cursorNear;
   isHovered = false;
   dockWanted = false;
+  clearTimeout(dockTimer);
+  dockTimer = null;
   holdOpen = false;
   dragShow = false;
   if (lyricsOn) setLyrics(false); // lirik yang menempel ikut dilepas
@@ -1091,7 +1152,13 @@ updateClockAndDate();
 renderCalendar(true);
 renderMusic();
 initBattery();
-loop(pollWindowsMedia, POLL_MEDIA_MS);
-loop(pollCursorPassthrough, POLL_CURSOR_MS);
-loop(pollForeground, POLL_FOREGROUND_MS);
-if (DESKTOP_AUTO_SHOW) loop(pollDesktop, POLL_DESKTOP_MS); // tanpa fitur ini tidak ada timer sama sekali
+loop(pollCursorPassthrough, () => isNotchedDisplay() ? POLL_NOTCH_CURSOR_MS : POLL_CURSOR_MS);
+if (/\bWindows\b/.test(navigator.userAgent)) {
+  loop(pollWindowsMedia, POLL_MEDIA_MS);
+  loop(pollForeground, POLL_FOREGROUND_MS);
+  if (DESKTOP_AUTO_SHOW) loop(pollDesktop, POLL_DESKTOP_MS);
+} else {
+  for (const button of [btnPrevEl, btnPlayEl, btnNextEl, btnLyricsEl]) {
+    if (button) button.disabled = true;
+  }
+}

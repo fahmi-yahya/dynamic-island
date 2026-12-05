@@ -4,11 +4,9 @@
 
 /* ---------- island melebar saat halaman Shelf terbuka (sama seperti Pomodoro) ---------- */
 .island.expanded.shelf-view {
-  width: 460px; /* jendela Tauri 470px; sisakan sedikit supaya bayangan tidak terpotong */
+  --expanded-menu-width: 460px;
   box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.45);
 }
-
-.island.expanded.shelf-view .expanded-view { width: 460px; }
 
 /* ---------- halaman ---------- */
 #page-shelf {

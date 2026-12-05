@@ -3,11 +3,9 @@
 
 /* ---------- island melebar saat halaman Pomodoro terbuka (class diatur main.js) ---------- */
 .island.expanded.pomo-view {
-  width: 460px; /* jendela Tauri 470px; sisakan sedikit supaya bayangan tidak terpotong */
+  --expanded-menu-width: 460px;
   box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.45);
 }
-
-.island.expanded.pomo-view .expanded-view { width: 460px; }
 
 /* ---------- halaman ---------- */
 #page-pomo {

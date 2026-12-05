@@ -45,6 +45,7 @@ svg { display: block; }
 
 /* ---------- ISLAND SHELL ---------- */
 .island {
+  --expanded-menu-width: 396px;
   --bat-color: #30d158;
   --bat-track: rgba(48, 209, 88, 0.25);
   --pomo-focus: #ef6c5e;
@@ -80,7 +81,7 @@ svg { display: block; }
 }
 
 .island.expanded {
-  width: 396px;
+  width: var(--expanded-menu-width);
   height: 172px;
   padding: 0;
   border-radius: 0 0 28px 28px;
@@ -173,6 +174,56 @@ svg { display: block; }
 
 .island.expanded .compact-view { display: none; }
 
+/* The camera occupies the middle of the top row; keep controls on its visible sides. */
+:root[data-notched-display] .island {
+  --notch-header-width: min(100vw, calc(var(--notch-width) + 128px));
+  box-sizing: content-box;
+  min-width: var(--notch-header-width);
+  background: linear-gradient(transparent var(--notch-height), #000 var(--notch-height));
+  box-shadow: none;
+}
+
+:root[data-notched-display] .island:not(.expanded) {
+  width: var(--notch-header-width);
+  height: var(--notch-height);
+  padding: 0;
+  border-radius: 0 0 10px 10px;
+}
+
+:root[data-notched-display] .island.expanded {
+  padding-top: var(--notch-height);
+}
+
+:root[data-notched-display] .island .compact-view {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  height: var(--notch-height);
+  padding-inline: max(0px, calc((100% - var(--notch-header-width)) / 2));
+  display: grid;
+  grid-template-columns: 1fr 1fr var(--notch-width) 2fr;
+  grid-template-rows: 1fr;
+  gap: 0;
+  place-items: center;
+  background: #000;
+}
+
+:root[data-notched-display] .compact-view .ring { grid-area: 1 / 1; }
+:root[data-notched-display] .compact-view .wave { grid-area: 1 / 2; }
+:root[data-notched-display] .compact-view .compact-clock { grid-area: 1 / 4; }
+
+:root[data-notched-display] .island :is(.expanded-view, .po-alert, .lb-alert, .hud) {
+  top: var(--notch-height);
+}
+
+:root[data-notched-display] .island .expanded-view {
+  /* The parent already animates its width, including the menu's horizontal spacing. */
+  width: 100%;
+  transition: none;
+}
+
 /* ---------- EXPANDED ---------- */
 .expanded-view {
   display: none;
@@ -180,7 +231,7 @@ svg { display: block; }
   top: 0;
   bottom: 0;
   left: 50%;
-  width: 396px;
+  width: var(--expanded-menu-width);
   transform: translateX(-50%);
   z-index: 1; /* di atas lapisan gradasi lirik (.island::before) */
   transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
@@ -666,14 +717,13 @@ button:focus { outline: none; }
 /* -- pulau melebar + latar gradasi di bawah; warnanya (--lyric-glow / --lyric-mid) mengikuti cover lagu,
       biru bawaan kalau tidak ada cover. Untuk mematikan: ganti gradasi di bawah dengan background: #000. -- */
 .island.expanded.lyrics-view {
-  width: 460px; /* jendela Tauri 470px; sisakan sedikit supaya bayangan tidak terpotong */
+  --expanded-menu-width: 460px; /* jendela Tauri 470px; sisakan sedikit supaya bayangan tidak terpotong */
   height: 160px;
   box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.45);
 }
 
 .island.expanded.dock-open.lyrics-view { height: 188px; }
 
-.island.expanded.lyrics-view .expanded-view { width: 460px; }
 .island.lyrics-view .nav-arrow { top: 68px; }
 
 /* -- halaman musik jadi grid 2 kolom; .player-top / .player-right dilebur supaya anaknya

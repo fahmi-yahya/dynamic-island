@@ -208,17 +208,83 @@ export function prayerList(now = new Date()) {
 }
 
 /* =================== BUSUR MATAHARI =================== */
-/** Posisi tiap sholat + matahari di busur hari ini: 0 = Subuh … 1 = Isya (ditahan di ujung). */
-function dayArc(now) {
+// Busur = lintasan matahari dari Subuh (kiri) sampai Isya (kanan).
+//  - Posisi mendatar (x) mengikuti JAM: titik sholat dan matahari ditaruh sebanding dengan waktunya.
+//  - Tinggi (y) mengikuti TINGGI MATAHARI SUNGGUHAN di langit pada jam itu (dihitung dari
+//    koordinat + tanggal), jadi bentuk busur ikut menyesuaikan musim: puncak di sekitar Dzuhur,
+//    dan Ashar / Maghrib / Isya duduk di ketinggian yang benar, bukan setengah lingkaran tetap.
+//  - Bagian yang sudah dilewati menyala (biru → ungu), sisanya redup. Di luar jam Subuh–Isya
+//    (malam) matahari ditahan di ujung dan diredupkan.
+
+/** Tinggi matahari (derajat di atas ufuk) pada waktu lokal `date`. */
+function solarAltitude(date) {
+  const { lat, lon } = LOCATION;
+  const tz = -date.getTimezoneOffset() / 60;
+  const ut =
+    date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600 - tz; // jam UT (boleh < 0 atau > 24)
+  const jd =
+    julian(date.getFullYear(), date.getMonth() + 1, date.getDate()) + ut / 24;
+  const { decl, eqt: rawEqt } = sunPosition(jd);
+  const eqt = ((((rawEqt + 12) % 24) + 24) % 24) - 12; // rapikan lompatan 24 jam
+  const hourAngle = 15 * (ut + lon / 15 + eqt - 12);
+  return arcsin(sin(lat) * sin(decl) + cos(lat) * cos(decl) * cos(hourAngle));
+}
+
+const CURVE_N = 48;
+const curveCache = new Map();
+
+/** Tinggi relatif (0..1) di 49 titik antara Subuh dan Isya hari itu (di-cache per hari). */
+function dayCurve(now) {
   const t = getPrayerTimes(now);
-  const span = Math.max(1, t.isha - t.fajr);
+  const key = `${dayKey(now)}|${t.fajr.getTime()}|${t.isha.getTime()}`;
+  let c = curveCache.get(key);
+  if (!c) {
+    if (curveCache.size > 6) curveCache.clear();
+    const span = Math.max(1, t.isha - t.fajr);
+    const alt = [];
+    let hi = -90;
+    for (let i = 0; i <= CURVE_N; i++) {
+      const a = solarAltitude(
+        new Date(t.fajr.getTime() + (span * i) / CURVE_N),
+      );
+      alt.push(a);
+      hi = Math.max(hi, a);
+    }
+    const lo = Math.min(alt[0], alt[CURVE_N]);
+    const range = Math.max(1, hi - lo);
+    c = { t, span, h: alt.map((a) => clamp((a - lo) / range, 0, 1)) };
+    curveCache.set(key, c);
+  }
+  return c;
+}
+
+/** Tinggi relatif di posisi u (0..1) dengan interpolasi antar titik. */
+function heightAt(curve, u) {
+  const x = clamp(u, 0, 1) * CURVE_N;
+  const i = Math.min(CURVE_N - 1, Math.floor(x));
+  return curve.h[i] + (curve.h[i + 1] - curve.h[i]) * (x - i);
+}
+
+/** Posisi (0 = Subuh … 1 = Isya) tiap sholat + matahari, dan status lewat / berikutnya. */
+function dayArc(now) {
+  const curve = dayCurve(now);
+  const { t, span } = curve;
   const at = (d) => clamp((d - t.fajr) / span, 0, 1);
-  return { sun: at(now), marks: PRAYERS.map(({ key }) => at(t[key])) };
+  const nextIdx = PRAYERS.findIndex(({ key }) => t[key] > now); // -1 = semua sudah lewat
+  return {
+    curve,
+    sun: at(now),
+    night: now < t.fajr || now > t.isha,
+    marks: PRAYERS.map(({ key }, i) => ({
+      u: at(t[key]),
+      state: nextIdx === i ? "next" : t[key] <= now ? "past" : "future",
+    })),
+  };
 }
 
 /**
- * Isi <svg> busur matahari: garis gradien biru → ungu, area di bawahnya, titik lima sholat
- * dan matahari di posisi sekarang. Dipakai halaman Prayer dan widget "Next prayer".
+ * Isi <svg> busur matahari: garis yang sudah dilewati (gradien biru → ungu) + area di bawahnya,
+ * sisa garis (redup), titik lima sholat, dan matahari di posisi sekarang.
  * `id` harus unik untuk tiap <svg> yang tampil bersamaan (dipakai oleh gradient).
  * `bg` = warna latar, supaya tepi titik menyatu dengan kartu.
  */
@@ -236,27 +302,51 @@ export function arcMarkup(o, now = new Date()) {
     bg = "#000",
     ring = false,
   } = o;
-  const { sun, marks } = dayArc(now);
+  const { curve, sun, night, marks } = dayArc(now);
   const pt = (u) => ({
     x: x0 + (x1 - x0) * u,
-    y: base - amp * Math.sin(Math.PI * u),
+    y: base - amp * heightAt(curve, u),
   });
   const f = (n) => n.toFixed(1);
+  const xy = (p) => `${f(p.x)} ${f(p.y)}`;
 
-  let line = "";
-  for (let i = 0; i <= 48; i++) {
-    const p = pt(i / 48);
-    line += `${i ? "L" : "M"}${f(p.x)} ${f(p.y)}`;
+  const s = pt(sun);
+  const passed = [];
+  const rest = [];
+  for (let i = 0; i <= CURVE_N; i++) {
+    const u = i / CURVE_N;
+    if (u < sun) passed.push(pt(u));
+    else if (u > sun) rest.push(pt(u));
   }
+  passed.push(s); // kedua garis bertemu tepat di matahari
+  rest.unshift(s);
+
+  const path = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${xy(p)}`).join("");
+  const passedD = path(passed);
+
+  const hasPassed = sun > 0;
+  const hasRest = sun < 1;
+
+  const area = hasPassed
+    ? `<path d="${passedD}L${f(s.x)} ${base}L${x0} ${base}Z" fill="url(#${id}-a)"/>`
+    : "";
+  const restLine = hasRest
+    ? `<path d="${path(rest)}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>`
+    : "";
+  const passedLine = hasPassed
+    ? `<path d="${passedD}" fill="none" stroke="url(#${id}-l)" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>`
+    : "";
 
   const dots = marks
-    .map((u) => {
+    .map(({ u, state }) => {
       const p = pt(u);
-      return `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${dot}" fill="#d4d4fb" stroke="${bg}" stroke-width="1"/>`;
+      const r = state === "next" ? dot * 1.35 : dot;
+      const fill =
+        state === "next" ? "#ffffff" : state === "past" ? "#8d8db3" : "#d4d4fb";
+      return `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(r)}" fill="${fill}" stroke="${bg}" stroke-width="1"/>`;
     })
     .join("");
 
-  const s = pt(sun);
   const halo = ring
     ? `<circle cx="${f(s.x)}" cy="${f(s.y)}" r="${f(glow * 1.25)}" fill="none" stroke="url(#${id}-r)" stroke-width="1.2"/>`
     : "";
@@ -268,12 +358,15 @@ export function arcMarkup(o, now = new Date()) {
     `<radialGradient id="${id}-s"><stop offset="0" stop-color="#fff4d6"/><stop offset=".3" stop-color="#ffc766" stop-opacity=".6"/><stop offset="1" stop-color="#ff9f0a" stop-opacity="0"/></radialGradient>` +
     `<linearGradient id="${id}-r" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient>` +
     `</defs>` +
-    `<path d="${line}L${x1} ${base}L${x0} ${base}Z" fill="url(#${id}-a)"/>` +
-    `<path d="${line}" fill="none" stroke="url(#${id}-l)" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    area +
+    restLine +
+    passedLine +
     dots +
+    `<g opacity="${night ? 0.45 : 1}">` +
     halo +
     `<circle cx="${f(s.x)}" cy="${f(s.y)}" r="${glow}" fill="url(#${id}-s)"/>` +
-    `<circle cx="${f(s.x)}" cy="${f(s.y)}" r="${core}" fill="#fff6e0"/>`
+    `<circle cx="${f(s.x)}" cy="${f(s.y)}" r="${core}" fill="#fff6e0"/>` +
+    `</g>`
   );
 }
 

@@ -23,6 +23,7 @@ const coverBoxEl = document.querySelector(".cover-box");
 const coverImgEl = document.getElementById("cover-img");
 const trackTitleEl = document.getElementById("track-title");
 const trackArtistEl = document.getElementById("track-artist");
+const trackAlbumEl = document.getElementById("track-album");
 const timeElapsedEl = document.getElementById("time-elapsed");
 const timeRemainEl = document.getElementById("time-remain");
 const progressFillEl = document.getElementById("progress-fill");
@@ -464,6 +465,7 @@ function switchPage(pageKey) {
   setShelfActive(pageKey === "shelf");
   setTodoActive(pageKey === "todo");
   syncLyricsView();
+  island?.classList.toggle("music-view", pageKey === "music"); // halaman musik aktif (lihat styles.css)
   island?.classList.toggle("pomo-view", pageKey === "pomo"); // island melebar (lihat pomodoro.css)
   island?.classList.toggle("shelf-view", pageKey === "shelf"); // island melebar (lihat shelf.css)
   island?.classList.toggle("todo-view", pageKey === "todo"); // island melebar (lihat todo.css)
@@ -631,6 +633,7 @@ async function initBattery() {
 let currentTrack = {
   title: "Not Playing",
   artist: "YouTube Music",
+  album: "",
   isPlaying: false,
   coverUrl: null,
 };
@@ -809,6 +812,7 @@ function renderMusic() {
     trackTitleEl.textContent = currentTrack.title || "Not Playing";
   if (trackArtistEl)
     trackArtistEl.textContent = currentTrack.artist || "YouTube Music";
+  if (trackAlbumEl) trackAlbumEl.textContent = currentTrack.album || "";
   btnPlayEl?.classList.toggle("is-paused", !currentTrack.isPlaying);
 
   if (coverImgEl && coverBoxEl) {
@@ -1008,6 +1012,7 @@ async function pollMedia() {
       currentTrack = {
         title: data.title,
         artist: data.artist || "YouTube Music",
+        album: data.album || "",
         isPlaying: holding ? currentTrack.isPlaying : Boolean(data.is_playing),
         coverUrl,
       };
@@ -1018,6 +1023,7 @@ async function pollMedia() {
       currentTrack = {
         title: "Not Playing",
         artist: "YouTube Music",
+        album: "",
         isPlaying: false,
         coverUrl: null,
       };

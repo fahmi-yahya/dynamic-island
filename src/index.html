@@ -15,7 +15,8 @@
 </head>
 
 <body>
-  <div id="island" class="island">
+  <!-- Mode compact halaman musik. Hapus "music-compact" untuk kembali ke tampilan lengkap. -->
+  <div id="island" class="island music-view music-compact">
     <!-- COMPACT: ring baterai | jam | wave -->
     <div class="compact-view">
       <span class="ring">
@@ -61,6 +62,7 @@
           <div class="player-right">
             <div class="status-row" data-status></div>
             <div class="track-meta">
+              <div id="track-album" class="track-album"></div>
               <div id="track-title" class="track-title">Not Playing</div>
               <div id="track-artist" class="track-artist">YouTube Music</div>
             </div>

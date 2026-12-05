@@ -47,6 +47,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 struct MediaSessionInfo {
     title: String,
     artist: String,
+    album: String,
     is_playing: bool,
     cover_url: Option<String>,
     position_sec: f64,
@@ -134,6 +135,7 @@ fn fetch_media_session_blocking() -> Result<Option<MediaSessionInfo>, String> {
 
     let title = props.Title().map(|s| s.to_string()).unwrap_or_default();
     let artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
+    let album = props.AlbumTitle().map(|s| s.to_string()).unwrap_or_default();
     let cover_url = read_thumbnail_base64(&props);
 
     let is_playing = session
@@ -171,6 +173,7 @@ fn fetch_media_session_blocking() -> Result<Option<MediaSessionInfo>, String> {
     Ok(Some(MediaSessionInfo {
         title,
         artist,
+        album,
         is_playing,
         cover_url,
         position_sec,
@@ -310,6 +313,7 @@ fn fetch_media_session_blocking() -> Result<Option<MediaSessionInfo>, String> {
     Ok(Some(MediaSessionInfo {
         title,
         artist: fields[2].trim().to_string(),
+        album: fields[3].trim().to_string(),
         is_playing: fields[0].trim() == "playing",
         cover_url: (!artwork.is_empty()).then(|| artwork.to_string()),
         position_sec: position_ms / 1000.0,

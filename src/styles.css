@@ -396,6 +396,83 @@ svg { display: block; }
 .play-main.is-paused .ic-play { display: block; }
 .play-main.is-paused .ic-pause { display: none; }
 
+/* ---------- MUSIC (compact) ----------
+   Versi lengkap di atas tetap utuh. Hapus .music-compact dari #island untuk
+   kembali ke tampilan lama; kelas ini nanti diatur lewat fitur pengaturan. */
+.track-album { display: none; }
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music {
+  height: 112px;
+  margin-top: 16px;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .status-row {
+  display: none;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .player-top {
+  height: 56px;
+  gap: 14px;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .cover-box {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .player-right {
+  justify-content: center;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .track-album {
+  display: block;
+  margin-bottom: 1px;
+  font-size: 10px;
+  line-height: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .track-album:empty {
+  display: none;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .track-title {
+  margin-top: 0;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .progress-row {
+  margin-top: 6px;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .time-label {
+  min-width: 38px;
+  font-size: 14px;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .transport-row {
+  margin-top: 2px;
+}
+
+/* Compact hanya menampilkan kontrol playback: tanpa lirik dan volume. */
+.island.music-compact.music-view:not(.lyrics-view) #page-music .transport-row > #btn-lyrics,
+.island.music-compact.music-view:not(.lyrics-view) #page-music .transport-row > .t-btn.side:last-child {
+  display: none;
+}
+
+.island.music-compact.music-view:not(.lyrics-view) #page-music .transport-main {
+  gap: 30px;
+}
+
+.island.expanded.music-compact.music-view:not(.lyrics-view) {
+  height: 164px;
+}
+
 /* ---------- POMODORO ---------- */
 .pomo-header {
   display: flex;

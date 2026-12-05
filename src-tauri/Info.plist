@@ -5,5 +5,8 @@
   <!-- Agent app: no Dock icon and no app switcher entry; lives in the menu bar. -->
   <key>LSUIElement</key>
   <true/>
+  <!-- Spotify playback is read through AppleScript. -->
+  <key>NSAppleEventsUsageDescription</key>
+  <string>Membaca lagu Spotify yang sedang diputar untuk ditampilkan di Dynamic Island.</string>
 </dict>
 </plist>

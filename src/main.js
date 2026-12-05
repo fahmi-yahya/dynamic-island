@@ -985,7 +985,7 @@ btnLyricsEl?.addEventListener("click", (e) => {
 });
 
 // --- POLLING & KONTROL ---
-async function pollWindowsMedia() {
+async function pollMedia() {
   if (isPollingMedia) return;
   const invoke = window.__TAURI__?.core?.invoke;
   if (!invoke) return;
@@ -1047,7 +1047,7 @@ async function mediaControl(action) {
   try {
     await invoke("media_control", { action });
   } catch (_) {}
-  setTimeout(pollWindowsMedia, 400);
+  setTimeout(pollMedia, 400);
 }
 
 btnPlayEl?.addEventListener("click", (e) => {
@@ -1153,11 +1153,14 @@ renderCalendar(true);
 renderMusic();
 initBattery();
 loop(pollCursorPassthrough, () => isNotchedDisplay() ? POLL_NOTCH_CURSOR_MS : POLL_CURSOR_MS);
-if (/\bWindows\b/.test(navigator.userAgent)) {
-  loop(pollWindowsMedia, POLL_MEDIA_MS);
+const isWindows = /\bWindows\b/.test(navigator.userAgent);
+const isMacOS = /\bMacintosh\b/.test(navigator.userAgent);
+const hasMediaSession = isWindows || isMacOS;
+if (hasMediaSession) loop(pollMedia, POLL_MEDIA_MS);
+if (isWindows) {
   loop(pollForeground, POLL_FOREGROUND_MS);
   if (DESKTOP_AUTO_SHOW) loop(pollDesktop, POLL_DESKTOP_MS);
-} else {
+} else if (!hasMediaSession) {
   for (const button of [btnPrevEl, btnPlayEl, btnNextEl, btnLyricsEl]) {
     if (button) button.disabled = true;
   }

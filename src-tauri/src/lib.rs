@@ -42,7 +42,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowTextW, IsIconic, IsWindowVisible,
 };
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[derive(Serialize)]
 struct MediaSessionInfo {
     title: String,
@@ -235,12 +235,100 @@ fn media_control_blocking(action: &str) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[tauri::command]
 async fn media_control(action: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || media_control_blocking(&action))
         .await
         .map_err(|e| e.to_string())?
+}
+
+// ---------- Media macOS (Spotify via AppleScript) ----------
+#[cfg(target_os = "macos")]
+fn run_apple_script(script: &str) -> Result<String, String> {
+    let output = std::process::Command::new("/usr/bin/osascript")
+        .arg("-e")
+        .arg(script)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !output.status.success() {
+        let error = String::from_utf8_lossy(&output.stderr);
+        return Err(error.trim().to_string());
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+/// Spotify's AppleScript dictionary is the only supported macOS source. The script checks
+/// `running` first so it never launches Spotify just to poll it, and numbers are returned as
+/// integer milliseconds so the output does not depend on the system decimal separator.
+#[cfg(target_os = "macos")]
+const SPOTIFY_STATE_SCRIPT: &str = r#"
+if application "Spotify" is running then
+  tell application "Spotify"
+    try
+      if player state is not stopped then
+        set sep to (ASCII character 31)
+        set stateText to player state as text
+        set trackTitle to name of current track
+        set trackArtist to artist of current track
+        set trackAlbum to album of current track
+        set durationMs to (duration of current track) as integer
+        set positionMs to (player position * 1000) as integer
+        set artworkText to ""
+        try
+          set artworkUrl to artwork url of current track
+          if artworkUrl is not missing value then set artworkText to artworkUrl
+        end try
+        return stateText & sep & trackTitle & sep & trackArtist & sep & trackAlbum & sep & durationMs & sep & positionMs & sep & artworkText
+      end if
+    end try
+  end tell
+end if
+return ""
+"#;
+
+#[cfg(target_os = "macos")]
+fn fetch_media_session_blocking() -> Result<Option<MediaSessionInfo>, String> {
+    let raw = run_apple_script(SPOTIFY_STATE_SCRIPT)?;
+    if raw.is_empty() {
+        return Ok(None);
+    }
+
+    let fields: Vec<&str> = raw.split('\u{1f}').collect();
+    if fields.len() != 7 {
+        return Ok(None);
+    }
+    let title = fields[1].trim().to_string();
+    if title.is_empty() {
+        return Ok(None);
+    }
+
+    let duration_ms = fields[4].trim().parse::<f64>().unwrap_or(0.0);
+    let position_ms = fields[5].trim().parse::<f64>().unwrap_or(0.0);
+    let artwork = fields[6].trim();
+
+    Ok(Some(MediaSessionInfo {
+        title,
+        artist: fields[2].trim().to_string(),
+        is_playing: fields[0].trim() == "playing",
+        cover_url: (!artwork.is_empty()).then(|| artwork.to_string()),
+        position_sec: position_ms / 1000.0,
+        duration_sec: duration_ms / 1000.0,
+    }))
+}
+
+#[cfg(target_os = "macos")]
+fn media_control_blocking(action: &str) -> Result<(), String> {
+    let command = match action {
+        "toggle" => "playpause",
+        "next" => "next track",
+        "prev" => "previous track",
+        _ => return Err(format!("aksi tidak dikenal: {action}")),
+    };
+    let script = format!(
+        "if application \"Spotify\" is running then tell application \"Spotify\" to {command}"
+    );
+    run_apple_script(&script).map(|_| ())
 }
 
 // ---------- Lirik (LRCLIB) ----------
@@ -443,7 +531,7 @@ async fn fetch_lyrics(
         .map_err(|e| e.to_string())?
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "macos"))]
 #[tauri::command]
 async fn get_media_session() -> Result<Option<MediaSessionInfo>, String> {
     tauri::async_runtime::spawn_blocking(fetch_media_session_blocking)
@@ -920,9 +1008,9 @@ pub fn run() {
 
     builder
         .invoke_handler(tauri::generate_handler![
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             get_media_session,
-            #[cfg(windows)]
+            #[cfg(any(windows, target_os = "macos"))]
             media_control,
             fetch_lyrics,
             #[cfg(windows)]

@@ -5,6 +5,12 @@ use serde::Serialize;
 use objc2::MainThreadMarker;
 #[cfg(target_os = "macos")]
 use objc2_app_kit::{NSFloatingWindowLevel, NSScreen, NSStatusWindowLevel, NSWindow};
+#[cfg(target_os = "macos")]
+use tauri::{
+    ActivationPolicy,
+    menu::{Menu, MenuItem, PredefinedMenuItem},
+    tray::TrayIconBuilder,
+};
 use tauri::Manager;
 #[cfg(not(target_os = "macos"))]
 use tauri::PhysicalPosition;
@@ -950,6 +956,57 @@ pub fn run() {
 
                     let _ = window.set_position(PhysicalPosition::new(center_x.max(0), top_y));
                 }
+            }
+
+            // macOS: run as a menu bar app, with a status item to show/hide/quit.
+            #[cfg(target_os = "macos")]
+            {
+                app.set_activation_policy(ActivationPolicy::Accessory);
+
+                let show = MenuItem::with_id(
+                    app,
+                    "tray-show",
+                    "Tampilkan Dynamic Island",
+                    true,
+                    None::<&str>,
+                )?;
+                let hide =
+                    MenuItem::with_id(app, "tray-hide", "Sembunyikan", true, None::<&str>)?;
+                let quit = MenuItem::with_id(app, "tray-quit", "Keluar", true, None::<&str>)?;
+                let menu = Menu::with_items(
+                    app,
+                    &[
+                        &show,
+                        &hide,
+                        &PredefinedMenuItem::separator(app)?,
+                        &quit,
+                    ],
+                )?;
+
+                TrayIconBuilder::with_id("island-tray")
+                    .icon(tauri::image::Image::from_bytes(include_bytes!(
+                        "../icons/tray-template.png"
+                    ))?)
+                    .icon_as_template(true)
+                    .tooltip("Dynamic Island")
+                    .menu(&menu)
+                    .show_menu_on_left_click(true)
+                    .on_menu_event(|app, event| match event.id().as_ref() {
+                        "tray-show" => {
+                            if let Some(window) = app.get_webview_window("main") {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                            }
+                        }
+                        "tray-hide" => {
+                            if let Some(window) = app.get_webview_window("main") {
+                                let _ = window.hide();
+                            }
+                        }
+                        "tray-quit" => app.exit(0),
+                        _ => {}
+                    })
+                    .build(app)?;
             }
             Ok(())
         })
